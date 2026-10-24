@@ -47,7 +47,7 @@ class ExperienceReasoningAgent(Agent):
         """
         for s in signals:
             r = self.oracle.query(points, s.w, s.noise, self.rng)
-            self.belief.add_functional(X=points, w=s.w, r=r, noise=s.noise)
+            self.belief.add_functional(X_m=points, W_m=s.w, r_m=r, sigma_sq_m=s.noise)
         return len(signals)
 
     def act(self, state, *, reason: bool = True):
