@@ -8,8 +8,8 @@ Every module of ``firm_learning_reasoning``, ordered by the dependency layering 
 .. toctree::
    :maxdepth: 2
 
-   belief
-   reasoning
-   environment
-   agents
+   belief/index
+   reasoning/index
+   environment/index
+   agents/index
    driver

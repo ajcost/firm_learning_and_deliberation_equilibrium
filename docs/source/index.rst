@@ -7,16 +7,16 @@ Experience and Reasoning Agent
    agents/                              may import all three
    driver                               may import agents + environment
 
-:doc:`api/belief`
+:doc:`api/belief/index`
    The posterior over :math:`Q`, its kernels, and its prior means.
 
-:doc:`api/reasoning`
+:doc:`api/reasoning/index`
    Pricing the menu's contrasts (the planner) and answering them (the oracle).
 
-:doc:`api/environment`
+:doc:`api/environment/index`
    The entrepreneur's problem, the menu of actions, and the building blocks they compose from.
 
-:doc:`api/agents`
+:doc:`api/agents/index`
    The experience-and-reasoning learner, and the value-function-iteration benchmark.
 
 :doc:`api/driver`
@@ -28,6 +28,29 @@ Experience and Reasoning Agent
    :hidden:
 
    api/index
+
+Theory
+======
+
+Environment
+-----------
+
+.. TODO: theory text
+
+Belief
+------
+
+.. TODO: theory text
+
+Reasoning
+---------
+
+.. TODO: theory text
+
+Agents
+------
+
+.. TODO: theory text
 
 Indices and tables
 ==================
