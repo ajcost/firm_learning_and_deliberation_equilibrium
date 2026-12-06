@@ -19,11 +19,11 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from src.simulation.agents.experience_reasoning_agent import ExperienceReasoningAgent
-from src.simulation.belief.gp import GPBelief, GPBeliefParameters
-from src.simulation.belief.kernels import RBFKernel
-from src.simulation.environment.menu import Menu
-from src.simulation.reasoning.planner import Planner
+from firm_learning_reasoning.agents.experience_reasoning_agent import ExperienceReasoningAgent
+from firm_learning_reasoning.belief.gp import GPBelief, GPBeliefParameters
+from firm_learning_reasoning.belief.kernels import RBFKernel
+from firm_learning_reasoning.environment.menu import Menu
+from firm_learning_reasoning.reasoning.planner import Planner
 
 pytestmark = pytest.mark.reasoning
 
@@ -55,7 +55,7 @@ class FakeEnv:
         self.measures = (
             np.ones(len(self.points)) if measures is None else np.asarray(measures, float)
         )
-        self.p = SimpleNamespace(OMEGA_ZERO=1.0)
+        self.p = SimpleNamespace(initial_wealth=1.0)
         self.x_grid = np.linspace(0.0, 2.0, 5)
         self.stepped = 0
 
@@ -380,27 +380,27 @@ class TestAgainstTheRealEnvironment:
 
     @staticmethod
     def build(kappa=0.5, h=0.5):
-        from src.simulation.agents.vfi import VFIAgent
-        from src.simulation.belief.priors import make_vfi_prior
-        from src.simulation.environment.elements import (
+        from firm_learning_reasoning.agents.vfi import VFIAgent
+        from firm_learning_reasoning.belief.priors import make_vfi_prior
+        from firm_learning_reasoning.environment.elements import (
             CRRA,
             CapitalCobbDouglas,
             ConstantHazard,
             PermanentProductivity,
         )
-        from src.simulation.environment.entrepreneur import (
+        from firm_learning_reasoning.environment.entrepreneur import (
             EntrepreneurEnvironment,
             EntrepreneurParameters,
         )
-        from src.simulation.reasoning.oracle import VFIOracle
+        from firm_learning_reasoning.reasoning.oracle import VFIOracle
 
         p = EntrepreneurParameters(
-            N_k=8,
-            N_b=8,
-            N_omega=12,
-            OMEGA_MIN=0.5,
-            OMEGA_MAX=8.0,
-            OMEGA_ZERO=3.0,
+            n_capital=8,
+            n_debt=8,
+            n_wealth=12,
+            wealth_min=0.5,
+            wealth_max=8.0,
+            initial_wealth=3.0,
             utility=CRRA(1.0),
             production=CapitalCobbDouglas(0.33),
             productivity=PermanentProductivity([1.0]),
@@ -409,7 +409,7 @@ class TestAgainstTheRealEnvironment:
         env = EntrepreneurEnvironment(p)
         vfi = VFIAgent(env)  # unfitted: V is the autarky value, and that is fine
         gp = GPBelief(
-            gamma=p.disc,
+            gamma=p.effective_discount,
             gp_params=GPBeliefParameters(RBFKernel(2.0, [0.5, 4.0, 4.0, 4.0]), sigma_n=0.05),
             prior_mean_fn=make_vfi_prior(vfi),
             input_dim=4,
@@ -429,22 +429,22 @@ class TestAgainstTheRealEnvironment:
             decision.plan.signals
         )  # exactly the plan's signals were filed
         kp, bp = menu.actions[int(np.argmax(decision.probs))]
-        assert np.all(env.feasible(omega=3.0, kp=kp, bp=bp))
+        assert np.all(env.feasible(wealth=3.0, kp=kp, bp=bp))
 
     def test_an_episode_moves_net_worth_the_way_the_environment_says(self):
-        from src.simulation.driver import run_episode
+        from firm_learning_reasoning.driver import run_episode
 
         env, agent = self.build()
         T = 4
         path = run_episode(env, agent, T, np.random.default_rng(0), state=(1.0, 3.0))
-        wn = np.ravel(env.next_worth(kp=path["kp"][:-1], bp=path["bp"][:-1], z=path["z"][:-1]))
-        assert path["omega"][1:] == pytest.approx(wn)
+        wn = np.ravel(env.next_wealth(kp=path["kp"][:-1], bp=path["bp"][:-1], z=path["z"][:-1]))
+        assert path["wealth"][1:] == pytest.approx(wn)
         # one TD tuple per period, plus whatever the plans bought
         assert len(agent.belief.r) == T + int(path["n_signals"].sum())
 
     def test_reasoning_tapers_as_the_belief_sharpens(self):
         """Signals are bought against uncertainty, so a run cannot keep buying the maximum."""
-        from src.simulation.driver import run_episode
+        from firm_learning_reasoning.driver import run_episode
 
         env, agent = self.build()
         path = run_episode(env, agent, 6, np.random.default_rng(0), state=(1.0, 3.0))

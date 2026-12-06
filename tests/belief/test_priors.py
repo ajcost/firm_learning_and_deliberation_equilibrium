@@ -6,17 +6,17 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from src.simulation.belief.priors import PerpetuityPrior, VFIPrior, ZeroPrior
+from firm_learning_reasoning.belief.priors import PerpetuityPrior, VFIPrior, ZeroPrior
 
 pytestmark = pytest.mark.gp
 
 
 @dataclass
 class _P:
-    DELTA: float = 0.1
+    depreciation: float = 0.1
     ALPHA: float = 0.5
     KAPPA: float = 0.0
-    BETA: float = 0.9
+    discount_factor: float = 0.9
 
 
 class _FakeEnv:

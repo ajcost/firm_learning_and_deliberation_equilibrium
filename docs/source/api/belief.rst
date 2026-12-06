@@ -8,7 +8,7 @@ to initialize the GP.
 Gaussian Process
 ----------------
 
-.. automodule:: src.simulation.belief.gp
+.. automodule:: firm_learning_reasoning.belief.gp
    :members:
    :undoc-members:
    :show-inheritance:
@@ -16,7 +16,7 @@ Gaussian Process
 Kernels
 -------
 
-.. automodule:: src.simulation.belief.kernels
+.. automodule:: firm_learning_reasoning.belief.kernels
    :members:
    :undoc-members:
    :show-inheritance:
@@ -24,7 +24,7 @@ Kernels
 Prior Means
 -----------
 
-.. automodule:: src.simulation.belief.priors
+.. automodule:: firm_learning_reasoning.belief.priors
    :members:
    :undoc-members:
    :show-inheritance:

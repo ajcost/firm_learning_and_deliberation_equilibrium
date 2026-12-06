@@ -1,7 +1,6 @@
 # Test suite
 
-Run from the repo root (`pytest.ini` puts the root on `sys.path`, so
-`from src... import ...` works without installing the package):
+Install the package first (`pip install -e .`), then run from the repo root:
 
 ```bash
 pytest                    # whole suite
@@ -10,7 +9,7 @@ pytest -m "not slow"      # skip full-model solves
 pytest tests/reasoning -k spectrum
 ```
 
-One file per module, mirroring `src/simulation/`:
+One file per module, mirroring `src/firm_learning_reasoning/`:
 
 | file | covers |
 | --- | --- |

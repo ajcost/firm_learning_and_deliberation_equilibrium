@@ -7,7 +7,7 @@ The learner and the benchmark it is measured against. This layer composes ``beli
 Base
 ----
 
-.. automodule:: src.simulation.agents.base
+.. automodule:: firm_learning_reasoning.agents.base
    :members:
    :undoc-members:
    :show-inheritance:
@@ -15,7 +15,7 @@ Base
 Experience-reasoning agent
 --------------------------
 
-.. automodule:: src.simulation.agents.experience_reasoning_agent
+.. automodule:: firm_learning_reasoning.agents.experience_reasoning_agent
    :members:
    :undoc-members:
    :show-inheritance:
@@ -23,7 +23,7 @@ Experience-reasoning agent
 Value function iteration
 ------------------------
 
-.. automodule:: src.simulation.agents.vfi
+.. automodule:: firm_learning_reasoning.agents.vfi
    :members:
    :undoc-members:
    :show-inheritance:

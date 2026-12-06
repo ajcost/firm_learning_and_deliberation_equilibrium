@@ -1,5 +1,26 @@
-# Tooling config only -- this project is run from the repo root (see pytest.ini),
-# it is not packaged/installed, so there is no [project] table here.
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "firm-learning-reasoning"
+version = "0.1.0"
+description = "Firms that learn from experience and from reasoning: GP beliefs, an entropy-priced planner, and VFI benchmarks."
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=2.1",
+    "scipy>=1.15",
+    "quantecon>=0.8",
+    "typing_extensions>=4.5",
+]
+
+[project.optional-dependencies]
+scripts = ["matplotlib>=3.10"]
+dev = ["pytest>=8", "ruff>=0.14", "pre-commit>=4"]
+docs = ["sphinx>=8,<10", "furo>=2024.8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.ruff]
 line-length = 100
@@ -44,7 +65,7 @@ ignore = [
 "__init__.py" = ["F401"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["src"]
+known-first-party = ["firm_learning_reasoning"]
 
 [tool.ruff.format]
 quote-style = "double"

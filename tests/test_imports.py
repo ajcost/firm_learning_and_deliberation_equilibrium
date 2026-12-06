@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-SRC = Path(__file__).resolve().parents[1] / "src" / "simulation"
+SRC = Path(__file__).resolve().parents[1] / "src" / "firm_learning_reasoning"
 LEAVES = ("belief", "reasoning", "environment")
 ALLOWED = {
     "belief": {"belief"},
@@ -27,8 +27,8 @@ ALLOWED = {
 
 
 def module_name(path: Path) -> str:
-    """Dotted name of a file under src/, e.g. src.simulation.belief.gp."""
-    rel = path.relative_to(SRC.parents[1]).with_suffix("")  # starts at "src/"
+    """Dotted name of a file under src/, e.g. firm_learning_reasoning.belief.gp."""
+    rel = path.relative_to(SRC.parent).with_suffix("")
     parts = list(rel.parts)
     if parts[-1] == "__init__":
         parts.pop()
@@ -36,7 +36,7 @@ def module_name(path: Path) -> str:
 
 
 def imported_modules(path: Path) -> set[str]:
-    """Every `src.simulation.*` module this file imports, relative imports resolved."""
+    """Every `firm_learning_reasoning.*` module this file imports, relative imports resolved."""
     tree = ast.parse(path.read_text())
     here = module_name(path).split(".")
     package = here if path.name == "__init__.py" else here[:-1]
@@ -50,13 +50,13 @@ def imported_modules(path: Path) -> set[str]:
                 found.add(".".join([*base, node.module]) if node.module else ".".join(base))
             elif node.module:
                 found.add(node.module)
-    return {m for m in found if m.startswith("src.simulation")}
+    return {m for m in found if m.startswith("firm_learning_reasoning")}
 
 
 def layer_of(module: str) -> str:
-    """Which layer a `src.simulation.x[.y]` module belongs to ('' for the loose top level)."""
+    """Which layer a `firm_learning_reasoning.x[.y]` module belongs to ('' for the loose top level)."""
     parts = module.split(".")
-    return parts[2] if len(parts) > 2 else ""
+    return parts[1] if len(parts) > 1 else ""
 
 
 SOURCES = sorted(p for p in SRC.rglob("*.py") if "__pycache__" not in p.parts)
@@ -99,4 +99,4 @@ def test_the_planner_and_the_oracle_are_standalone():
 def test_nothing_depends_on_the_driver():
     """The loop is the top of the graph; no layer may import it back."""
     for path in SOURCES:
-        assert "src.simulation.driver" not in imported_modules(path)
+        assert "firm_learning_reasoning.driver" not in imported_modules(path)

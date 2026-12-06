@@ -1,24 +1,24 @@
 r"""The firm's investment environment: state (z, k), action (k', b'), features (z, k, i, b').
 
-With the defaults (alpha = 0.33, DELTA = 0.04, R = 0.03, BETA = 0.96, THETA_K = 0.95,
-ZETA = 1, kappa = 0.1) and z = 1, k = 10, k' = 10:
+With the defaults (alpha = 0.33, depreciation = 0.04, interest_rate = 0.03, discount_factor = 0.96, resale_price = 0.95,
+pledgeability = 1, kappa = 0.1) and z = 1, k = 10, k' = 10:
 
-    i = k' - (1 - DELTA) k = 0.4,   psi = kappa/2 * i^2 / k = 0.0008,
-    b' = ZETA * THETA_K * k' = 9.5   (BETA (1 + R) = 0.9888 <= 1, so borrow to the cap),
+    i = k' - (1 - depreciation) k = 0.4,   psi = kappa/2 * i^2 / k = 0.0008,
+    b' = pledgeability * resale_price * k' = 9.5   (discount_factor (1 + R) = 0.9888 <= 1, so borrow to the cap),
     flow = 10^0.33 - 0.4 - 0.0008 + 9.5 * (1 - 0.9888).
 """
 
 import numpy as np
 import pytest
 
-from src.simulation.environment import (
+from firm_learning_reasoning.environment import (
     EntrepreneurEnvironment,
     EntrepreneurParameters,
     Environment,
     InvestmentEnvironment,
     InvestmentParameters,
 )
-from src.simulation.environment.elements import (
+from firm_learning_reasoning.environment.elements import (
     PartialIrreversibility,
     PermanentProductivity,
     QuadraticAdjustmentCosts,
@@ -27,12 +27,16 @@ from src.simulation.environment.elements import (
 
 
 def make_env(**kw):
-    return InvestmentEnvironment(InvestmentParameters(N_k=11, K_min=1.0, K_max=21.0, **kw))
+    return InvestmentEnvironment(
+        InvestmentParameters(n_capital=11, capital_min=1.0, capital_max=21.0, **kw)
+    )
 
 
 def make_entrepreneur():
     return EntrepreneurEnvironment(
-        EntrepreneurParameters(N_k=8, N_b=8, N_omega=8, productivity=PermanentProductivity([1.0]))
+        EntrepreneurParameters(
+            n_capital=8, n_debt=8, n_wealth=8, productivity=PermanentProductivity([1.0])
+        )
     )
 
 
@@ -76,7 +80,7 @@ class TestInvestmentEnvironment:
         assert env.optimal_b_next(10.0) == pytest.approx(0.95 * 10.0)
 
     def test_does_not_borrow_when_debt_is_dear(self):
-        env = make_env(R=0.05)
+        env = make_env(interest_rate=0.05)
         assert env.optimal_b_next(10.0) == 0.0
 
     def test_split_features_inverts_featurize(self):
@@ -94,7 +98,7 @@ class TestInvestmentEnvironment:
         assert (z_next, k_next) == (1.0, 12.0)
 
     def test_menu_crosses_the_capital_grid_with_debt_up_to_the_cap(self):
-        env = make_env(N_b=5)
+        env = make_env(n_debt=5)
         menu = env.menu((1.0, 10.0))
         kp, bp = menu.actions[:, 0].reshape(11, 5), menu.actions[:, 1].reshape(11, 5)
         cap = 0.95 * env.k_grid

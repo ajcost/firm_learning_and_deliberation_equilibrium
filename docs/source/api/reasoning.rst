@@ -7,7 +7,7 @@ layer imports nothing first-party.
 Planner
 -------
 
-.. automodule:: src.simulation.reasoning.planner
+.. automodule:: firm_learning_reasoning.reasoning.planner
    :members:
    :undoc-members:
    :show-inheritance:
@@ -15,7 +15,7 @@ Planner
 Oracle
 ------
 
-.. automodule:: src.simulation.reasoning.oracle
+.. automodule:: firm_learning_reasoning.reasoning.oracle
    :members:
    :undoc-members:
    :show-inheritance:

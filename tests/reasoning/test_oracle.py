@@ -2,45 +2,45 @@ r"""Oracles: who answers a bought contrast.
 
 The VFI oracle prices the menu with the action value its solved V implies,
 
-    Q*(z, omega, k', b') = u(omega + b' - k') + disc * E[V(z', omega') | z],
-    omega' = z f(k') + (1 - delta) k' - (1 + R) b'.
+    Q*(z, wealth, k', b') = u(wealth + b' - k') + disc * E[V(z', wealth') | z],
+    wealth' = z f(k') + (1 - delta) k' - (1 + R) b'.
 
 An unfitted VFIAgent already carries a perfectly good V — the autarky value
-u(omega)/(1 - disc) — which makes every number below hand-checkable. With log utility,
-alpha = 0.33, DELTA = 0.08, R = 0.04 and one permanent type z = 1:
+u(wealth)/(1 - disc) — which makes every number below hand-checkable. With log utility,
+alpha = 0.33, depreciation = 0.08, R = 0.04 and one permanent type z = 1:
 
-    omega = 2, k' = 1, b' = 0.5  ->  c = 1.5,  omega' = 1 + 0.92 - 0.52 = 1.4,
-    Q* = ln 1.5 + disc * V(1.4),   disc = BETA * (1 - rho) = 0.96 * 0.99 = 0.9504.
+    wealth = 2, k' = 1, b' = 0.5  ->  c = 1.5,  wealth' = 1 + 0.92 - 0.52 = 1.4,
+    Q* = ln 1.5 + disc * V(1.4),   disc = discount_factor * (1 - rho) = 0.96 * 0.99 = 0.9504.
 """
 
 import numpy as np
 import pytest
 
-from src.simulation.agents.vfi import VFIAgent
-from src.simulation.environment.elements import (
+from firm_learning_reasoning.agents.vfi import VFIAgent
+from firm_learning_reasoning.environment.elements import (
     CRRA,
     CapitalCobbDouglas,
     ConstantHazard,
     PermanentProductivity,
 )
-from src.simulation.environment.entrepreneur import (
+from firm_learning_reasoning.environment.entrepreneur import (
     EntrepreneurEnvironment,
     EntrepreneurParameters,
 )
-from src.simulation.reasoning.oracle import Oracle, VFIOracle
+from firm_learning_reasoning.reasoning.oracle import Oracle, VFIOracle
 
 pytestmark = pytest.mark.reasoning
 
-X1 = np.array([[1.0, 2.0, 1.0, 0.5]])  # (z, omega, k', b') -> c = 1.5, omega' = 1.4
+X1 = np.array([[1.0, 2.0, 1.0, 0.5]])  # (z, wealth, k', b') -> c = 1.5, wealth' = 1.4
 
 
 def make_env(z_nodes=(1.0,)):
     p = EntrepreneurParameters(
-        N_k=8,
-        N_b=8,
-        N_omega=12,
-        OMEGA_MIN=0.5,
-        OMEGA_MAX=6.0,
+        n_capital=8,
+        n_debt=8,
+        n_wealth=12,
+        wealth_min=0.5,
+        wealth_max=6.0,
         utility=CRRA(1.0),
         production=CapitalCobbDouglas(0.33),
         productivity=PermanentProductivity(list(z_nodes)),
@@ -51,12 +51,14 @@ def make_env(z_nodes=(1.0,)):
 
 class TestVFIOracle:
     def test_action_value_by_hand(self):
-        """Q* = u(c) + disc * V(omega'), read straight off the unfitted autarky V."""
+        """Q* = u(c) + disc * V(wealth'), read straight off the unfitted autarky V."""
         env = make_env()
         vfi = VFIAgent(env)
-        wn = 1.0 + (1 - env.p.DELTA) * 1.0 - (1 + env.p.R) * 0.5  # 1 + 0.92 - 0.52
+        wn = (
+            1.0 + (1 - env.p.depreciation) * 1.0 - (1 + env.p.interest_rate) * 0.5
+        )  # 1 + 0.92 - 0.52
         assert wn == pytest.approx(1.4)
-        hand = np.log(1.5) + env.p.disc * np.interp(wn, env.omega_grid, vfi.V[0])
+        hand = np.log(1.5) + env.p.effective_discount * np.interp(wn, env.wealth_grid, vfi.V[0])
         assert vfi.action_value(X1)[0] == pytest.approx(hand)
 
     def test_query_returns_the_projection_exactly_with_zero_noise(self):
@@ -109,26 +111,26 @@ class TestVFIOracle:
         """The discount comes from the env the agent lives in, and can be overridden."""
         env = make_env()
         vfi = VFIAgent(env)
-        assert VFIOracle(vfi, env).gamma == pytest.approx(env.p.disc)
+        assert VFIOracle(vfi, env).gamma == pytest.approx(env.p.effective_discount)
         half = VFIOracle(vfi, env, gamma=0.5)
-        cont = (vfi.action_value(X1)[0] - np.log(1.5)) / env.p.disc
+        cont = (vfi.action_value(X1)[0] - np.log(1.5)) / env.p.effective_discount
         assert half.q(X1)[0] == pytest.approx(np.log(1.5) + 0.5 * cont)
 
     def test_prior_z_index_forces_a_mismatched_continuation(self):
         """Two types with different value functions: conditioning the continuation on the
-        wrong node changes Q*. The query's own z still sets the flow and omega', so the gap
-        is exactly disc * (V_0 - V_1) at the same omega'."""
+        wrong node changes Q*. The query's own z still sets the flow and wealth', so the gap
+        is exactly disc * (V_0 - V_1) at the same wealth'."""
         env = make_env(z_nodes=(0.8, 1.2))
         vfi = VFIAgent(env)
-        vfi.V = vfi.V * np.array([[1.0], [1.5]])  # make the two types value omega differently
+        vfi.V = vfi.V * np.array([[1.0], [1.5]])  # make the two types value wealth differently
         X = np.array([[1.2, 2.0, 1.0, 0.5]])  # true node is z_grid[1] = 1.2
         true_q = vfi.action_value(X)[0]
         mismatched = vfi.action_value(X, prior_z_index=0)[0]
         assert vfi.action_value(X, prior_z_index=1)[0] == pytest.approx(true_q)
 
-        wn = 1.2 * 1.0**0.33 + (1 - env.p.DELTA) * 1.0 - (1 + env.p.R) * 0.5
-        og = env.omega_grid
-        gap = env.p.disc * (np.interp(wn, og, vfi.V[0]) - np.interp(wn, og, vfi.V[1]))
+        wn = 1.2 * 1.0**0.33 + (1 - env.p.depreciation) * 1.0 - (1 + env.p.interest_rate) * 0.5
+        og = env.wealth_grid
+        gap = env.p.effective_discount * (np.interp(wn, og, vfi.V[0]) - np.interp(wn, og, vfi.V[1]))
         assert mismatched - true_q == pytest.approx(gap)
 
     def test_satisfies_the_oracle_protocol(self):

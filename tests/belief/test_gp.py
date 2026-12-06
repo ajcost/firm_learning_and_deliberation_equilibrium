@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from src.simulation.belief.gp import GPBelief, GPBeliefParameters
-from src.simulation.belief.kernels import RBFKernel
+from firm_learning_reasoning.belief.gp import GPBelief, GPBeliefParameters
+from firm_learning_reasoning.belief.kernels import RBFKernel
 
 pytestmark = pytest.mark.gp
 

@@ -6,22 +6,22 @@ r"""The period loop: that it runs in the documented order and hands each piece i
     state_next = env.step(state, action, rng)
     agent.observe(state, action, reward, state_next)
 
-The fake world below makes every step identifiable: rewards are the chosen k', and omega
+The fake world below makes every step identifiable: rewards are the chosen k', and wealth
 counts periods, so the recorded path pins both the order and what was passed to whom.
 """
 
 import numpy as np
 import pytest
 
-from src.simulation.driver import run_episode, run_panel
-from src.simulation.environment.menu import Menu
-from src.simulation.reasoning.planner import Decision, Plan
+from firm_learning_reasoning.driver import run_episode, run_panel
+from firm_learning_reasoning.environment.menu import Menu
+from firm_learning_reasoning.reasoning.planner import Decision, Plan
 
 ACTIONS = np.array([[1.0, 0.0], [2.0, 0.0], [3.0, 0.0]])
 
 
 class ScriptedEnv:
-    """omega counts periods; reward is the chosen k'; z never moves."""
+    """wealth counts periods; reward is the chosen k'; z never moves."""
 
     def __init__(self):
         self.calls = []
@@ -38,8 +38,8 @@ class ScriptedEnv:
 
     def step(self, *, state, action, rng=None):
         self.calls.append(("step", state, tuple(action)))
-        z, omega = state
-        return (z, omega + 1.0)
+        z, wealth = state
+        return (z, wealth + 1.0)
 
 
 class ScriptedAgent:
@@ -89,9 +89,9 @@ class TestRunEpisode:
     def test_path_records_the_period(self):
         env, agent = ScriptedEnv(), ScriptedAgent(pick=2, delta=0.25, n_signals=1)
         path = run_episode(env, agent, 4, np.random.default_rng(0))
-        assert set(path) == {"t", "z", "omega", "kp", "bp", "reward", "delta", "n_signals"}
+        assert set(path) == {"t", "z", "wealth", "kp", "bp", "reward", "delta", "n_signals"}
         assert all(len(v) == 4 for v in path.values())
-        assert path["omega"] == pytest.approx([0.0, 1.0, 2.0, 3.0])  # state acted FROM
+        assert path["wealth"] == pytest.approx([0.0, 1.0, 2.0, 3.0])  # state acted FROM
         assert path["kp"] == pytest.approx([3.0] * 4)
         assert path["reward"] == pytest.approx([3.0] * 4)
         assert path["delta"] == pytest.approx([0.25] * 4)
@@ -100,7 +100,7 @@ class TestRunEpisode:
     def test_start_state_can_be_given(self):
         env, agent = ScriptedEnv(), ScriptedAgent()
         path = run_episode(env, agent, 2, np.random.default_rng(0), state=(1.0, 7.0))
-        assert path["omega"] == pytest.approx([7.0, 8.0])
+        assert path["wealth"] == pytest.approx([7.0, 8.0])
         assert agent.acts[0] == (1.0, 7.0)
 
     def test_the_draw_comes_from_the_drivers_generator(self):
@@ -134,5 +134,5 @@ class TestRunPanel:
         panel = run_panel(
             env, agents, 3, np.random.default_rng(0), states=[(1.0, 0.0), (1.0, 10.0)]
         )
-        assert panel["omega"][:, 0] == pytest.approx([0.0, 1.0, 2.0])
-        assert panel["omega"][:, 1] == pytest.approx([10.0, 11.0, 12.0])
+        assert panel["wealth"][:, 0] == pytest.approx([0.0, 1.0, 2.0])
+        assert panel["wealth"][:, 1] == pytest.approx([10.0, 11.0, 12.0])

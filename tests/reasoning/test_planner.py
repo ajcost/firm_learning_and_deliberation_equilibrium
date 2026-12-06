@@ -43,7 +43,7 @@ bottom pin the two properties that buys: areas = 1 reproduces the formulas above
 import numpy as np
 import pytest
 
-from src.simulation.reasoning.planner import Plan, Planner, Signal
+from firm_learning_reasoning.reasoning.planner import Plan, Planner, Signal
 
 pytestmark = pytest.mark.reasoning
 

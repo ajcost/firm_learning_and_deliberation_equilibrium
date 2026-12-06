@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from src.simulation.belief.kernels import LaplacianKernel, RBFKernel
+from firm_learning_reasoning.belief.kernels import LaplacianKernel, RBFKernel
 
 pytestmark = pytest.mark.gp
 

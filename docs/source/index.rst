@@ -22,9 +22,6 @@ Experience and Reasoning Agent
 :doc:`api/driver`
    The period loop that runs an episode or a panel.
 
-:doc:`api/visualization`
-   Figure helpers and house style.
-
 .. toctree::
    :maxdepth: 2
    :caption: API Reference

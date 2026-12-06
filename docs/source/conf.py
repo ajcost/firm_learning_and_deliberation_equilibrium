@@ -1,10 +1,9 @@
 import sys
 from pathlib import Path
 
-# This project is not packaged or installed (see the note in pyproject.toml): it is run from
-# the repo root, so `src` has to be importable as a top-level package for autodoc to find
-# `src.simulation.*`. parents[2] is the repo root: source/ -> docs/ -> root.
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+# The docs CI installs only docs/requirements.txt, not the package, so autodoc imports
+# `firm_learning_reasoning` from src/ directly. parents[2] is the repo root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 project = "Experience and Reasoning"
 copyright = "2026, Adam Costarino"
@@ -29,7 +28,7 @@ autodoc_typehints = "description"
 
 # Nothing here is installed, so the scientific stack is mocked rather than pulled into the
 # docs build: autodoc only needs to import the modules to read their docstrings, and these
-# are the third-party packages `src/` imports.
+# are the third-party packages the library imports.
 autodoc_mock_imports = [
     "numpy",
     "scipy",
