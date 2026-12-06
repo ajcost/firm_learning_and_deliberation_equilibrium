@@ -38,7 +38,7 @@ class Agent(ABC):
         kp, bp = (np.array(v) for v in zip(*out))
         return kp, bp
 
-    def omega_next(self, state):
+    def next_wealth(self, state):
         r"""Net worth one period on from ``state`` under this agent's action.
 
         Args:

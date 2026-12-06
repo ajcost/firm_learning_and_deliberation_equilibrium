@@ -113,7 +113,7 @@ class TestEntrepreneur:
         autarky = env.utility(env.wealth_grid) / (1 - env.p.effective_discount)
         assert VFIAgent(env).V == pytest.approx(np.tile(autarky, (3, 1)))
 
-    def test_rest_point_within_one_grid_step_of_omega_bar(self, entrepreneur):
+    def test_rest_point_within_one_grid_step_of_unconstrained_wealth(self, entrepreneur):
         env, _, refined = entrepreneur
         dw = np.max(np.diff(env.wealth_grid))
         for z in env.z_grid:

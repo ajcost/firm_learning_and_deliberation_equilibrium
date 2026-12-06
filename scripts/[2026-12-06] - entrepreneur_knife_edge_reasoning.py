@@ -6,15 +6,19 @@ VFI oracle, and learn for ``T`` periods.
 
 Figures:
     phase_diagrams_agents_vs_vfi: Transition map, k' policy, velocity, MPK wedge,
-        capital-debt locus, and net-worth paths. Thin lines are agents' greedy policies after
-        learning; thick lines are VFI.
-    reasoning_and_policy_distribution: Signals bought and temperature per period, and the
-        distribution across agents of k' at the rest point.
+        capital-debt locus, and net-worth paths. Thin lines are the greedy policies after
+        learning of ``N_EXAMPLES`` randomly selected agents per type; thick lines are VFI.
+    reasoning_and_policy_distribution: Signals bought and temperature per period (population
+        mean), and the distribution across all agents of k' at the rest point.
+    calibration_moment_distributions: Distribution of k'/ω, b'/k', the MPK wedge, and c/ω by
+        type, pooled over all agent-periods; the VFI path from the same initial wealth is the
+        outline.
 
 Run: ``python "scripts/[2026-12-06] - entrepreneur_knife_edge_reasoning.py"``
 """
 
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import matplotlib
@@ -49,12 +53,13 @@ from visualization.entrepreneur import (
 SCRIPT = Path(__file__).stem
 FIG_DIR = Path(__file__).parent / "figures" / SCRIPT
 PRODUCT = 0.95
-N_AGENTS = 5
+N_AGENTS = 200
+N_EXAMPLES = 5
 T = 30
 PRIOR_IZ = 1
 KAPPA = 0.01
 H = 1.0
-N_OMEGA_EVAL = 40
+N_WEALTH_EVAL = 40
 DARK, GRY = ECON["dark"], ECON["grey"]
 
 
@@ -101,14 +106,30 @@ def greedy_curve(agent, z, Wg):
 
 
 def vfi_path(vfi, z, initial_wealth):
-    om = np.empty(T)
-    om[0] = initial_wealth
-    for t in range(T - 1):
-        om[t + 1] = vfi.omega_next((z, om[t]))
-    return om
+    """VFI wealth, k', and b' for ``T`` periods from ``initial_wealth``."""
+    wealth, kp, bp = np.empty(T), np.empty(T), np.empty(T)
+    wealth[0] = initial_wealth
+    for t in range(T):
+        kp[t], bp[t] = vfi.policy((z, wealth[t]))
+        if t < T - 1:
+            wealth[t + 1] = vfi.next_wealth((z, wealth[t]))
+    return wealth, kp, bp
 
 
-def plot_phase_diagrams(env, vfi, curves, panels, Wg):
+def moments(env, z, wealth, kp, bp):
+    """Calibration moments for each agent-period, flattened."""
+    p = env.p
+    wealth, kp, bp = (np.ravel(v) for v in (wealth, kp, bp))
+    return {
+        "k'/ω": kp / wealth,
+        "b'/k'": bp / kp,
+        "MPK wedge zf'(k') − (r + δ)": env.production.marginal_product(z=z, k=kp)
+        - (p.interest_rate + p.depreciation),
+        "c/ω": (wealth + bp - kp) / wealth,
+    }
+
+
+def plot_phase_diagrams(env, vfi, curves, panels, examples, Wg):
     p = env.p
     Z, KS, WB = landmarks(env)
     mp = env.production.marginal_product
@@ -131,8 +152,8 @@ def plot_phase_diagrams(env, vfi, curves, panels, Wg):
             ax[0, 2].plot(Wg, wn - Wg, color=color, lw=lw, alpha=alpha, ls=ls, label=lab)
             ax[1, 0].plot(Wg, mp(z=z, k=np.maximum(kp, 1e-9)) - (p.interest_rate + p.depreciation), color=color, lw=lw, alpha=alpha, ls=ls, label=lab)
             ax[1, 1].plot(bp, kp, color=color, lw=lw, alpha=alpha, ls=ls, label=lab)
-        ax[1, 2].plot(panels[iz]["wealth"], color=color, lw=0.8, alpha=0.45, ls="--")
-        ax[1, 2].plot(vfi_path(vfi, z, p.initial_wealth), color=color, lw=2.2, label=f"{label} VFI")
+        ax[1, 2].plot(panels[iz]["wealth"][:, examples[iz]], color=color, lw=0.8, alpha=0.45, ls="--")
+        ax[1, 2].plot(vfi_path(vfi, z, p.initial_wealth)[0], color=color, lw=2.2, label=f"{label} VFI")
         for a in (ax[0, 0], ax[0, 2], ax[1, 0]):
             a.axvline(WB[iz], color=color, ls=":", lw=0.8)
         ax[0, 1].axhline(KS[iz], color=color, ls=":", lw=0.6)
@@ -151,7 +172,8 @@ def plot_phase_diagrams(env, vfi, curves, panels, Wg):
         a.legend(fontsize=7)
     ax[1, 0].set_ylim(-0.05, 0.8)
     fig.suptitle(
-        f"Reasoning agents (dashed, after T = {T}) vs VFI (solid); disc(1+R) = {PRODUCT:g}, "
+        f"{N_EXAMPLES} random of {N_AGENTS} reasoning agents per type (dashed, after T = {T}) vs VFI "
+        f"(solid); disc(1+R) = {PRODUCT:g}, "
         f"prior type z = {Z[PRIOR_IZ]:.2f}, κ = {KAPPA:g}, h = {H:g}"
     )
     fig.tight_layout()
@@ -159,15 +181,16 @@ def plot_phase_diagrams(env, vfi, curves, panels, Wg):
     plt.close(fig)
 
 
-def plot_reasoning_and_policy_distribution(env, vfi, agents, panels):
+def plot_reasoning_and_policy_distribution(env, vfi, kp_rests, panels):
     Z, _, WB = landmarks(env)
     t = np.arange(T)
     fig, ax = plt.subplots(1, 3, figsize=(15, 4.3))
     for iz, (color, label) in enumerate(zip(TYPE_COLORS, TYPE_LABELS)):
         ax[0].plot(t, panels[iz]["n_signals"].mean(axis=1), color=color, lw=2, label=label)
         ax[1].plot(t, panels[iz]["delta"].mean(axis=1), color=color, lw=2, label=label)
-        kp_rest = [agent.greedy((Z[iz], WB[iz]))[0] for agent in agents[iz]]
-        ax[2].scatter(np.full(len(kp_rest), iz), kp_rest, color=color, alpha=0.7, label=f"{label} agents")
+        kp_rest = kp_rests[iz]
+        jitter = np.random.default_rng(iz).uniform(-0.25, 0.25, len(kp_rest))
+        ax[2].scatter(iz + jitter, kp_rest, color=color, alpha=0.4, s=12, label=f"{label} agents")
         ax[2].hlines(np.interp(WB[iz], env.wealth_grid, vfi.kp_pol[iz]), iz - 0.3, iz + 0.3, color=color, lw=2.2)
     ax[0].set(title="Signals bought per period (mean)", xlabel="t", ylabel="signals")
     ax[1].set(title="Temperature δ per period (mean)", xlabel="t", ylabel="δ")
@@ -177,6 +200,49 @@ def plot_reasoning_and_policy_distribution(env, vfi, agents, panels):
     fig.tight_layout()
     save_fig(fig, fig_path("reasoning_and_policy_distribution"))
     plt.close(fig)
+
+
+def plot_moment_distributions(env, vfi, panels):
+    Z, _, _ = landmarks(env)
+    agent_m = [moments(env, z, pn["wealth"], pn["kp"], pn["bp"]) for z, pn in zip(Z, panels)]
+    vfi_m = [moments(env, z, *vfi_path(vfi, z, env.p.initial_wealth)) for z in Z]
+    names = list(agent_m[0])
+    fig, ax = plt.subplots(len(Z), len(names), figsize=(16, 3.2 * len(Z)), squeeze=False)
+    for j, name in enumerate(names):
+        pooled = np.concatenate([m[name] for m in agent_m + vfi_m])
+        bins = np.linspace(*np.percentile(pooled, [1, 99]), 30)
+        for iz, (color, label) in enumerate(zip(TYPE_COLORS, TYPE_LABELS)):
+            a = ax[iz, j]
+            x, xv = agent_m[iz][name], vfi_m[iz][name]
+            a.hist(np.clip(x, bins[0], bins[-1]), bins=bins, density=True, color=color, alpha=0.35, label="agents")
+            a.hist(np.clip(xv, bins[0], bins[-1]), bins=bins, density=True, histtype="step", color=DARK, lw=1.4, label="VFI path")
+            a.axvline(np.median(x), color=color, lw=1.8, label=f"agents median {np.median(x):.2f}")
+            a.axvline(np.median(xv), color=DARK, lw=1.2, ls="--", label=f"VFI median {np.median(xv):.2f}")
+            a.set(title=f"{name}, {label} z = {Z[iz]:.2f}", xlabel=name, ylabel="density")
+            a.legend(fontsize=6)
+    fig.suptitle(
+        f"Calibration moments, {N_AGENTS} agents × {T} periods per type (tails clipped at 1st/99th "
+        f"percentile); disc(1+R) = {PRODUCT:g}"
+    )
+    fig.tight_layout()
+    save_fig(fig, fig_path("calibration_moment_distributions"))
+    plt.close(fig)
+
+
+def simulate_type(env, vfi, iz, examples, Wg):
+    """Train ``N_AGENTS`` agents of type ``iz``.
+
+    Returns:
+        tuple: The panel, k' at the rest point for each agent, and the greedy curves of the
+        ``examples`` agents.
+    """
+    z = float(env.z_grid[iz])
+    wb = landmarks(env)[2][iz]
+    group = [make_agent(env, vfi, seed=1000 * iz + j) for j in range(N_AGENTS)]
+    states = [(z, env.p.initial_wealth)] * N_AGENTS
+    panel = run_panel(env, group, T, np.random.default_rng(iz), states=states)
+    kp_rest = np.array([a.greedy((z, wb))[0] for a in group])
+    return panel, kp_rest, [greedy_curve(group[j], z, Wg) for j in examples]
 
 
 def main():
@@ -189,22 +255,28 @@ def main():
     print(f"VFI solved in {time.time() - t0:.0f}s")
 
     Z, _, WB = landmarks(env)
-    Wg = np.linspace(1.0, 1.2 * max(WB), N_OMEGA_EVAL)
-    rng = np.random.default_rng(0)
-    agents, panels, curves = [], [], []
-    for iz, z in enumerate(Z):
-        group = [make_agent(env, vfi, seed=100 * iz + j) for j in range(N_AGENTS)]
-        states = [(z, env.p.initial_wealth)] * N_AGENTS
-        panels.append(run_panel(env, group, T, rng, states=states))
-        curves.append([greedy_curve(a, z, Wg) for a in group])
-        agents.append(group)
-        print(
-            f"z = {z:.2f}: mean signals/period = {panels[-1]['n_signals'].mean():.2f}, "
-            f"final ω = {np.round(panels[-1]['wealth'][-1], 1)}, ω̄ = {WB[iz]:.1f} ({time.time() - t0:.0f}s)"
-        )
+    Wg = np.linspace(1.0, 1.2 * max(WB), N_WEALTH_EVAL)
+    rng_examples = np.random.default_rng(1)
+    examples = [np.sort(rng_examples.choice(N_AGENTS, N_EXAMPLES, replace=False)) for _ in Z]
+    # TODO: comment potentially needed here
+    vfi._cache = None
+    panels, kp_rests, curves = [], [], []
+    with ProcessPoolExecutor(max_workers=len(Z)) as pool:
+        jobs = [pool.submit(simulate_type, env, vfi, iz, examples[iz], Wg) for iz in range(len(Z))]
+        for iz, job in enumerate(jobs):
+            panel, kp_rest, curve = job.result()
+            panels.append(panel)
+            kp_rests.append(kp_rest)
+            curves.append(curve)
+            print(
+                f"z = {Z[iz]:.2f}: mean signals/period = {panel['n_signals'].mean():.2f}, "
+                f"final ω p10/p50/p90 = {np.round(np.percentile(panel['wealth'][-1], [10, 50, 90]), 1)}, "
+                f"ω̄ = {WB[iz]:.1f} ({time.time() - t0:.0f}s)"
+            )
 
-    plot_phase_diagrams(env, vfi, curves, panels, Wg)
-    plot_reasoning_and_policy_distribution(env, vfi, agents, panels)
+    plot_phase_diagrams(env, vfi, curves, panels, examples, Wg)
+    plot_reasoning_and_policy_distribution(env, vfi, kp_rests, panels)
+    plot_moment_distributions(env, vfi, panels)
 
 
 if __name__ == "__main__":

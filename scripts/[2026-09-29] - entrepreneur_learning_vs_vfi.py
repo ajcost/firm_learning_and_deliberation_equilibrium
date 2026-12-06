@@ -83,11 +83,11 @@ def make_agent(env, vfi, prior_iz, *, seed=7):
     return ExperienceReasoningAgent(env, gp, Planner(kappa=KAPPA, h=H), oracle=None, seed=seed)
 
 
-def train_agent(env, agent, z_live, *, n_episodes=30, T=20, omega_span=(2.0, 38.0), seed=0):
+def train_agent(env, agent, z_live, *, n_episodes=30, T=20, wealth_span=(2.0, 38.0), seed=0):
     """Run ``n_episodes`` episodes of ``T`` periods from random initial net worth."""
     rng = np.random.default_rng(seed)
     for _ in range(n_episodes):
-        run_episode(env, agent, T, rng, state=(float(z_live), float(rng.uniform(*omega_span))))
+        run_episode(env, agent, T, rng, state=(float(z_live), float(rng.uniform(*wealth_span))))
     return agent
 
 
