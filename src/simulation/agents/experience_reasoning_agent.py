@@ -36,7 +36,7 @@ class ExperienceReasoningAgent(Agent):
         )
 
     def _query_oracle(self, points, signals) -> int:
-        r"""Query the oracle for each signal (eigenvector) and file the answer as a functional observation.
+        r"""Query the oracle for each signal (eigenvector) and file all answers as one block of functional observations.
 
         Args:
             points (np.ndarray): Menu features, shape ``(N, d)``.
@@ -45,9 +45,12 @@ class ExperienceReasoningAgent(Agent):
         Returns:
             int: Number of signals bought.
         """
-        for s in signals:
-            r = self.oracle.query(points, s.w, s.noise, self.rng)
-            self.belief.add_functional(X_m=points, W_m=s.w, r_m=r, sigma_sq_m=s.noise)
+        if not signals:
+            return 0
+        W = np.array([s.w for s in signals])
+        noise = np.array([s.noise for s in signals])
+        r = self.oracle.query(points, W, noise, self.rng)
+        self.belief.add_functional(X_m=points, W_m=W, r_m=r, sigma_sq_m=noise)
         return len(signals)
 
     def act(self, state, *, reason: bool = True):
@@ -153,18 +156,20 @@ class ExperienceReasoningAgent(Agent):
         return float(kp), float(bp)
 
     def fixed_point(self, *, z=1.0):
-        r"""Find grid point closest to a rest point of net worth, :math:`\omega'(\omega) = \omega`.
+        r"""Find grid point closest to a rest point of the state, :math:`x'(x) = x`.
 
         Args:
             z (float): Productivity.
 
         Returns:
-            float: :math:`\bar\omega` on ``omega_grid``.
+            float: :math:`\bar x` on ``x_grid``.
         """
         env = self.env
-        og = env.omega_grid
+        xg = env.x_grid
         diffs = []
-        for w in og:
-            kp, bp = self.expected((z, float(w)))
-            diffs.append(abs(float(np.ravel(env.next_worth(kp=kp, bp=bp, z=z))[0]) - float(w)))
-        return float(og[int(np.argmin(diffs))])
+        for x in xg:
+            action = np.array([self.expected((z, float(x)))])
+            diffs.append(
+                abs(float(np.ravel(env.next_x(z=z, x=float(x), actions=action))[0]) - float(x))
+            )
+        return float(xg[int(np.argmin(diffs))])

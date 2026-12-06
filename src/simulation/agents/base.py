@@ -22,19 +22,19 @@ class Agent(ABC):
     def fixed_point(self, *, z=1.0) -> float:
         r"""Rest point of net worth, :math:`\omega'(\bar\omega) = \bar\omega`, at ``z``."""
 
-    def policy_vec(self, *, z, omega):
-        r"""Vectorize :meth:`policy` over matched ``(z, omega)`` arrays.
+    def policy_vec(self, *, z, x):
+        r"""Vectorize :meth:`policy` over matched ``(z, x)`` arrays.
 
         Args:
             z (array_like): Productivities, shape ``(n,)``.
-            omega (array_like): Net worths, shape ``(n,)``.
+            x (array_like): Continuous states, shape ``(n,)``.
 
         Returns:
             tuple: ``(kp, bp)``, each shape ``(n,)``.
         """
         z = np.atleast_1d(np.asarray(z, float))
-        omega = np.atleast_1d(np.asarray(omega, float))
-        out = [self.policy((float(zi), float(wi))) for zi, wi in zip(z, omega)]
+        x = np.atleast_1d(np.asarray(x, float))
+        out = [self.policy((float(zi), float(xi))) for zi, xi in zip(z, x)]
         kp, bp = (np.array(v) for v in zip(*out))
         return kp, bp
 
@@ -110,7 +110,7 @@ class Agent(ABC):
         BP = np.empty((T, n_agents))
         OM[0] = omega0
         for tt in range(T):
-            KP[tt], BP[tt] = self.policy_vec(z=Z[tt], omega=OM[tt])
+            KP[tt], BP[tt] = self.policy_vec(z=Z[tt], x=OM[tt])
             C[tt] = env.consumption(omega=OM[tt], kp=KP[tt], bp=BP[tt])
             if tt < T - 1:
                 OM[tt + 1] = np.ravel(env.next_worth(kp=KP[tt], bp=BP[tt], z=Z[tt]))  # inlined

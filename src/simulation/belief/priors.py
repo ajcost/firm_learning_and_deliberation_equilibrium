@@ -4,11 +4,7 @@ from abc import ABC, abstractmethod
 
 import numpy as np
 from scipy.interpolate import interp1d
-
-try:  # warnings.deprecated is 3.13+; typing_extensions backports it for 3.11/3.12
-    from warnings import deprecated
-except ImportError:
-    from typing_extensions import deprecated
+from typing_extensions import deprecated
 
 
 class PriorMean(ABC):
@@ -65,7 +61,7 @@ class VFIPrior(PriorMean):
     Wraps ``vfi.action_value`` as a ``prior_mean_fn`` for the GP.
 
     Args:
-        vfi (VFIEntrepreneurAgent): Fitted agent supplying ``V`` and ``env.P``.
+        vfi (VFIAgent): Fitted agent supplying ``V`` and ``env.P``.
         gamma (float, optional): Discount :math:`\gamma`; defaults to ``env.p.disc``.
         prior_z_index (int, optional): Condition the continuation on ``z_grid[prior_z_index]``
             rather than the query's ``z`` (a mis-calibrated type prior). ``None`` is correct.

@@ -151,3 +151,10 @@ notes/
 
 # ruff
 .ruff_cache/
+
+# =========================
+# Papers
+# =========================
+document/
+writing_sample/
+writing_sample_10pg/

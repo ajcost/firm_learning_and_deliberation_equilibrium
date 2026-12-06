@@ -230,7 +230,7 @@ class GPBelief:
             float or np.ndarray or None: Gain :math:`\operatorname{diag}(\mathbf{S}) / \operatorname{diag}(\mathbf{C}_m)`
                 if ``return_gain`` is True, otherwise None. A float if ``W_m`` is one vector.
         """
-        single = np.ndim(W_m) == 1
+        single_ = np.ndim(W_m) == 1
         X_m = np.atleast_2d(X_m)
         W_m = np.atleast_2d(W_m)
         m = W_m.shape[0]
@@ -264,7 +264,7 @@ class GPBelief:
         if not return_gain:
             return None
         gain = np.diag(S) / np.diag(C_m)
-        return float(gain[0]) if single else gain
+        return float(gain[0]) if single_ else gain
 
     def add_observation(self, x_dec, x_out, r, return_gain=False):
         r"""Add an experience (GPTD) observation.

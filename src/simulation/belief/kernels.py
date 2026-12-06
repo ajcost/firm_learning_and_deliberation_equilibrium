@@ -1,4 +1,4 @@
-"""Common kernel functions for GPs used to calculate covariance matrices."""
+"""Common kernel functions for GPs. Used to calculate covariance matrices."""
 
 from abc import ABC, abstractmethod
 

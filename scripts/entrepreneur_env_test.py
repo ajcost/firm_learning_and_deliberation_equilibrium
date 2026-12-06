@@ -9,7 +9,7 @@ import sys
 sys.path.append("..")
 from src.simulation.agents import *
 from src.simulation.environment.entrepreneur import *
-from src.simulation.environment.investment_elements import (
+from src.simulation.environment.elements import (
     CRRA, CapitalCobbDouglas, PermanentProductivity, ConstantHazard)
 from src.visualization.entrepreneur_visualization import *
 import pandas as pd
@@ -36,7 +36,7 @@ env.setup_grids(calibrate=True)
 
 env.reset_grids(step_size=0.1, ignore_b_grid=True, verbose=True)
 
-vfi = VFIEntrepreneurAgent(env).fit()
+vfi = VFIAgent(env).fit()
 
 env.set_adaptive_menu(True)
 

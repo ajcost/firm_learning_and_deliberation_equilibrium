@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Union
 
 import numpy as np
 import quantecon as qe
 
-Number = Union[float, np.ndarray]
+Number = float | np.ndarray
 
 
 class Utility(ABC):
@@ -102,6 +101,26 @@ class QuadraticAdjustmentCosts(AdjustmentCosts):
     def __call__(self, *, i: Number, k: Number) -> Number:
         k_safe = np.maximum(k, 1e-8)
         return (self.kappa / 2.0) * (np.asarray(i, float) ** 2 / k_safe)
+
+
+class PartialIrreversibility(AdjustmentCosts):
+    r""":math:`\psi(i,k) = (1 - \theta)\, \max(-i, 0)`: capital sells at :math:`\theta` and buys at 1."""
+
+    def __init__(self, theta: float):
+        self.theta = theta
+
+    def __call__(self, *, i: Number, k: Number) -> Number:
+        return (1.0 - self.theta) * np.maximum(-np.asarray(i, float), 0.0)
+
+
+class SumAdjustmentCosts(AdjustmentCosts):
+    r""":math:`\psi(i,k) = \sum_m \psi_m(i,k)`."""
+
+    def __init__(self, *costs: AdjustmentCosts):
+        self.costs = costs
+
+    def __call__(self, *, i: Number, k: Number) -> Number:
+        return sum(c(i=i, k=k) for c in self.costs)
 
 
 class Productivity(ABC):

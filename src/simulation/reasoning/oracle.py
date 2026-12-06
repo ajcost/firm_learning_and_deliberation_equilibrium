@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import Protocol, runtime_checkable
 
 import numpy as np
@@ -7,17 +9,17 @@ import numpy as np
 class Oracle(Protocol):
     r"""Answers query or weighted contrast about :math:`Q` on a menu."""
 
-    def query(self, X, w, noise, rng) -> float:
-        r"""Return :math:`w^\top Q^*(X) + \eta`, :math:`\eta \sim N(0, \text{noise})`.
+    def query(self, X, W, noise, rng) -> float | np.ndarray:
+        r"""Return :math:`\mathbf{W} Q^*(X) + \boldsymbol{\eta}`, :math:`\eta_i \sim N(0, \text{noise}_i)`.
 
         Args:
             X (np.ndarray): Menu features, shape ``(N, d)``.
-            w (np.ndarray): Query weights or contrast weights, shape ``(N,)``.
-            noise (float): Variance :math:`\sigma^2` the plan priced uncertainty from rational inattention.
+            W (np.ndarray): Query or contrast weights, shape ``(m, N)``, or one :math:`\mathbf{w}`, shape ``(N,)``.
+            noise (float or np.ndarray): Variances :math:`\sigma_i^2` the plan priced, shape ``(m,)`` or scalar.
             rng (np.random.Generator): Source of the answer noise.
 
         Returns:
-            float: The realised answer.
+            float or np.ndarray: The realised answers, shape ``(m,)``. A float if ``W`` is one vector.
         """
         ...
 
@@ -32,16 +34,22 @@ class VFIOracle:
         r"""True action values at the menu features ``X``, shape ``(N,)``."""
         return np.ravel(self.vfi_agent.action_value(X, gamma=self.gamma))
 
-    def query(self, X, w, noise, rng) -> float:
-        r"""Project the true :math:`Q^*` on ``w`` and add the priced answer noise.
+    def query(self, X, W, noise, rng) -> float | np.ndarray:
+        r"""Project the true :math:`Q^*` on each row of ``W`` and add the priced answer noise.
 
         Args:
             X (np.ndarray): Menu features, shape ``(N, d)``.
-            w (np.ndarray): Contrast weights, shape ``(N,)``.
-            noise (float): Answer variance :math:`\sigma^2`; ``0`` answers exactly.
+            W (np.ndarray): Contrast weights, shape ``(m, N)``, or one :math:`\mathbf{w}`, shape ``(N,)``.
+            noise (float or np.ndarray): Answer variances :math:`\sigma_i^2`, shape ``(m,)`` or
+                scalar; ``0`` answers exactly.
             rng (np.random.Generator): Source of the answer noise.
 
         Returns:
-            float: :math:`w^\top Q^*(X) + \eta`.
+            float or np.ndarray: :math:`\mathbf{W} Q^*(X) + \boldsymbol{\eta}`, shape ``(m,)``. A float
+            if ``W`` is one vector.
         """
-        return float(np.ravel(w) @ self.q(X) + rng.normal(0.0, np.sqrt(noise)))
+        single = np.ndim(W) == 1
+        W = np.atleast_2d(W)
+        noise = np.broadcast_to(np.asarray(noise, float), (W.shape[0],))
+        r = W @ self.q(X) + rng.normal(0.0, np.sqrt(noise))
+        return float(r[0]) if single else r

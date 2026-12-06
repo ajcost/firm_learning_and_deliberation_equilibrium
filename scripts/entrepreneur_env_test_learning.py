@@ -28,13 +28,13 @@ from scipy.stats import gaussian_kde
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.simulation.agents import ExperienceReasoningAgent, VFIEntrepreneurAgent
+from src.simulation.agents import ExperienceReasoningAgent, VFIAgent
 from src.simulation.belief import (
     GPBelief, GPBeliefParameters, RBFKernel, make_vfi_prior)
 from src.simulation.environment.entrepreneur import (
     EntrepreneurParameters, EntrepreneurEnvironment)
 from src.simulation.reasoning import Planner, VFIOracle
-from src.simulation.environment.investment_elements import (
+from src.simulation.environment.elements import (
     CRRA, CapitalCobbDouglas, PermanentProductivity, ConstantHazard)
 from src.visualization.entrepreneur_visualization import apply_style, save_fig, landmarks, ECON
 
@@ -276,7 +276,7 @@ def plot_belief_choice_anatomy(env, vfi, prior_iz, z_live, *, path, n_steps=50, 
 def main():
     print("solving rational VFI benchmark ...")
     env, p = build_env()
-    vfi = VFIEntrepreneurAgent(env).fit()
+    vfi = VFIAgent(env).fit()
     env.set_adaptive_menu(True)
     print(f"  grids: K={len(env.k_grid)} Ω={len(env.omega_grid)}; z={np.round(env.z_grid, 3)}")
 

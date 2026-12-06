@@ -7,7 +7,8 @@ from dataclasses import dataclass, field
 import numpy as np
 from scipy.optimize import brentq
 
-from .investment_elements import (
+from .base import Environment
+from .elements import (
     CRRA,
     CapitalCobbDouglas,
     ConstantHazard,
@@ -69,8 +70,8 @@ class EntrepreneurParameters:
         self.R = 1.0 / self.disc - 1.0
 
 
-class EntrepreneurEnvironment:
-    r"""Environment for Entrepreneur's problem."""
+class EntrepreneurEnvironment(Environment):
+    r"""Environment for Entrepreneur's problem. ``x`` is net worth :math:`\omega`."""
 
     def __init__(self, params, *, seed: int = 42):
         self.p = params
@@ -273,9 +274,6 @@ class EntrepreneurEnvironment:
         X = np.column_stack([np.full_like(kp, z), np.full_like(kp, omega), kp, bp])
         return X, np.column_stack([kp, bp]), np.full(len(kp), self._grid_cell_measure())
 
-    def _z_step(self, z, rng):
-        return float(np.ravel(self.productivity.step(z=np.array([z]), rng=rng))[0])
-
     def draw_z_paths(self, *, n_agents, T, seed=None):
         rng = np.random.default_rng(seed) if seed is not None else self.rng
         Z = np.empty((T, n_agents))
@@ -369,33 +367,47 @@ class EntrepreneurEnvironment:
         n = len(actions)
         return np.column_stack([np.full(n, z), np.full(n, omega), actions[:, 0], actions[:, 1]])
 
-    def reward(self, *, state, action) -> float:
-        z, omega = state
-        kp, bp = action
-        return float(np.ravel(self.flow_utility(omega=omega, kp=kp, bp=bp))[0])
-
-    def step(self, *, state, action, rng=None):
-        r"""One period: draw :math:`z'` and roll net worth forward under ``action``.
-
-        .. math::
-            \omega' = z f(k') + (1-\delta) k' - (1+R) b'
-
-        Args:
-            state (tuple): ``(z, omega)``.
-            action (array_like): ``(k', b')``.
-            rng (np.random.Generator, optional): For the productivity draw; defaults to the
-                environment's own generator.
-
-        Returns:
-            tuple: ``state_next = (z', omega')``.
-        """
-        z, omega = state
-        kp, bp = action
-        rng = self.rng if rng is None else rng
-        omega_next = float(np.ravel(self.next_worth(kp=kp, bp=bp, z=z))[0])
-        return (self._z_step(z, rng), omega_next)
-
     def gp_target(self, *, state, action, reward) -> float:
         r"""What the GP learns for (state, action): just u(c). b' is an explicit action,
         so no debt correction. Override per-env if needed."""
         return reward
+
+    @property
+    def x_grid(self) -> np.ndarray:
+        return self.omega_grid
+
+    def split_features(self, X):
+        X = np.atleast_2d(X)
+        return X[:, 0], X[:, 1], X[:, 2:4]
+
+    def vfi_actions(self, x):
+        kp_full, bp_full, b_ok = self._action_mesh()
+        m = ((x + bp_full - kp_full) > self.p.C_MIN) & b_ok
+        if not m.any():
+            return np.array([[self.k_grid[0], 0.0]])
+        return np.column_stack([kp_full[m], bp_full[m]])
+
+    def b_bounds(self, *, x, kp):
+        lo = np.maximum(self.p.C_MIN + kp - x + 1e-12, self.b_grid[0])
+        return lo, self.collateral_cap(kp=kp)
+
+    def initial_value(self):
+        return np.tile(
+            self.utility(np.maximum(self.omega_grid, 1e-8)) / (1.0 - self.p.disc),
+            (self.actual_nz, 1),
+        )
+
+    def flow(self, *, z, x, actions):
+        actions = np.atleast_2d(actions)
+        c = self.consumption(omega=x, kp=actions[:, 0], bp=actions[:, 1])
+        # TODO: comment potentially needed here
+        return self.utility(np.maximum(c, self.p.C_MIN))
+
+    def next_x(self, *, z, x, actions):
+        r"""Net worth after ``actions``.
+
+        .. math::
+            \omega' = z f(k') + (1-\delta) k' - (1+R) b'
+        """
+        actions = np.atleast_2d(actions)
+        return self.next_worth(kp=actions[:, 0], bp=actions[:, 1], z=z)
