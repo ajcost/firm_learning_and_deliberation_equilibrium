@@ -1,0 +1,807 @@
+<!doctype html>
+<html class="no-js" lang="en" data-content_root="../../../">
+  <head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light dark"><link rel="index" title="Index" href="../../../genindex.html"><link rel="search" title="Search" href="../../../search.html">
+
+    <!-- Generated with Sphinx 9.0.4 and Furo 2025.12.19 -->
+        <title>firm_learning_reasoning.agents.vfi - Experience and Reasoning documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=d111a655" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo.css?v=7bdb33bb" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/styles/furo-extensions.css?v=8dab3a3b" />
+    
+    
+
+
+<style>
+  body {
+    --color-code-background: #f2f2f2;
+  --color-code-foreground: #1e1e1e;
+  
+  }
+  @media not print {
+    body[data-theme="dark"] {
+      --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+    }
+    @media (prefers-color-scheme: dark) {
+      body:not([data-theme="light"]) {
+        --color-code-background: #202020;
+  --color-code-foreground: #d0d0d0;
+  
+      }
+    }
+  }
+</style></head>
+  <body>
+    
+    <script>
+      document.body.dataset.theme = localStorage.getItem("theme") || "auto";
+    </script>
+    
+
+<svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
+  <symbol id="svg-toc" viewBox="0 0 24 24">
+    <title>Contents</title>
+    <svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 1024 1024">
+      <path d="M408 442h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8zm-8 204c0 4.4 3.6 8 8 8h480c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8H408c-4.4 0-8 3.6-8 8v56zm504-486H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zm0 632H120c-4.4 0-8 3.6-8 8v56c0 4.4 3.6 8 8 8h784c4.4 0 8-3.6 8-8v-56c0-4.4-3.6-8-8-8zM115.4 518.9L271.7 642c5.8 4.6 14.4.5 14.4-6.9V388.9c0-7.4-8.5-11.5-14.4-6.9L115.4 505.1a8.74 8.74 0 0 0 0 13.8z"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-menu" viewBox="0 0 24 24">
+    <title>Menu</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-menu">
+      <line x1="3" y1="12" x2="21" y2="12"></line>
+      <line x1="3" y1="6" x2="21" y2="6"></line>
+      <line x1="3" y1="18" x2="21" y2="18"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-arrow-right" viewBox="0 0 24 24">
+    <title>Expand</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather-chevron-right">
+      <polyline points="9 18 15 12 9 6"></polyline>
+    </svg>
+  </symbol>
+  <symbol id="svg-sun" viewBox="0 0 24 24">
+    <title>Light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="feather-sun">
+      <circle cx="12" cy="12" r="5"></circle>
+      <line x1="12" y1="1" x2="12" y2="3"></line>
+      <line x1="12" y1="21" x2="12" y2="23"></line>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+      <line x1="1" y1="12" x2="3" y2="12"></line>
+      <line x1="21" y1="12" x2="23" y2="12"></line>
+      <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+      <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon" viewBox="0 0 24 24">
+    <title>Dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-moon">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+    </svg>
+  </symbol>
+  <symbol id="svg-sun-with-moon" viewBox="0 0 24 24">
+    <title>Auto light/dark, in light mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path style="opacity: 50%" d="M 5.411 14.504 C 5.471 14.504 5.532 14.504 5.591 14.504 C 3.639 16.319 4.383 19.569 6.931 20.352 C 7.693 20.586 8.512 20.551 9.25 20.252 C 8.023 23.207 4.056 23.725 2.11 21.184 C 0.166 18.642 1.702 14.949 4.874 14.536 C 5.051 14.512 5.231 14.5 5.411 14.5 L 5.411 14.504 Z"/>
+      <line x1="14.5" y1="3.25" x2="14.5" y2="1.25"/>
+      <line x1="14.5" y1="15.85" x2="14.5" y2="17.85"/>
+      <line x1="10.044" y1="5.094" x2="8.63" y2="3.68"/>
+      <line x1="19" y1="14.05" x2="20.414" y2="15.464"/>
+      <line x1="8.2" y1="9.55" x2="6.2" y2="9.55"/>
+      <line x1="20.8" y1="9.55" x2="22.8" y2="9.55"/>
+      <line x1="10.044" y1="14.006" x2="8.63" y2="15.42"/>
+      <line x1="19" y1="5.05" x2="20.414" y2="3.636"/>
+      <circle cx="14.5" cy="9.55" r="3.6"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-moon-with-sun" viewBox="0 0 24 24">
+    <title>Auto light/dark, in dark mode</title>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round"
+      class="icon-custom-derived-from-feather-sun-and-tabler-moon">
+      <path d="M 8.282 7.007 C 8.385 7.007 8.494 7.007 8.595 7.007 C 5.18 10.184 6.481 15.869 10.942 17.24 C 12.275 17.648 13.706 17.589 15 17.066 C 12.851 22.236 5.91 23.143 2.505 18.696 C -0.897 14.249 1.791 7.786 7.342 7.063 C 7.652 7.021 7.965 7 8.282 7 L 8.282 7.007 Z"/>
+      <line style="opacity: 50%" x1="18" y1="3.705" x2="18" y2="2.5"/>
+      <line style="opacity: 50%" x1="18" y1="11.295" x2="18" y2="12.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="4.816" x2="14.464" y2="3.964"/>
+      <line style="opacity: 50%" x1="20.711" y1="10.212" x2="21.563" y2="11.063"/>
+      <line style="opacity: 50%" x1="14.205" y1="7.5" x2="13.001" y2="7.5"/>
+      <line style="opacity: 50%" x1="21.795" y1="7.5" x2="23" y2="7.5"/>
+      <line style="opacity: 50%" x1="15.316" y1="10.184" x2="14.464" y2="11.036"/>
+      <line style="opacity: 50%" x1="20.711" y1="4.789" x2="21.563" y2="3.937"/>
+      <circle style="opacity: 50%" cx="18" cy="7.5" r="2.169"/>
+    </svg>
+  </symbol>
+  <symbol id="svg-pencil" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-pencil-code">
+      <path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4" />
+      <path d="M13.5 6.5l4 4" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+  <symbol id="svg-eye" viewBox="0 0 24 24">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="icon-tabler-eye-code">
+      <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+      <path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0" />
+      <path
+        d="M11.11 17.958c-3.209 -.307 -5.91 -2.293 -8.11 -5.958c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6c-.21 .352 -.427 .688 -.647 1.008" />
+      <path d="M20 21l2 -2l-2 -2" />
+      <path d="M17 17l-2 2l2 2" />
+    </svg>
+  </symbol>
+</svg>
+
+<input type="checkbox" class="sidebar-toggle" name="__navigation" id="__navigation" aria-label="Toggle site navigation sidebar">
+<input type="checkbox" class="sidebar-toggle" name="__toc" id="__toc" aria-label="Toggle table of contents sidebar">
+<label class="overlay sidebar-overlay" for="__navigation"></label>
+<label class="overlay toc-overlay" for="__toc"></label>
+
+<a class="skip-to-content muted-link" href="#furo-main-content">Skip to content</a>
+
+
+
+<div class="page">
+  <header class="mobile-header">
+    <div class="header-left">
+      <label class="nav-overlay-icon" for="__navigation">
+        <span class="icon"><svg><use href="#svg-menu"></use></svg></span>
+      </label>
+    </div>
+    <div class="header-center">
+      <a href="../../../index.html"><div class="brand">Experience and Reasoning  documentation</div></a>
+    </div>
+    <div class="header-right">
+      <div class="theme-toggle-container theme-toggle-header">
+        <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+          <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+          <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+          <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+          <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+        </button>
+      </div>
+      <label class="toc-overlay-icon toc-header-icon no-toc" for="__toc">
+        <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+      </label>
+    </div>
+  </header>
+  <aside class="sidebar-drawer">
+    <div class="sidebar-container">
+      
+      <div class="sidebar-sticky"><a class="sidebar-brand" href="../../../index.html">
+  
+  <span class="sidebar-brand-text">Experience and Reasoning  documentation</span>
+  
+</a><form class="sidebar-search-container" method="get" action="../../../search.html" role="search">
+  <input class="sidebar-search" placeholder="Search" name="q" aria-label="Search">
+  <input type="hidden" name="check_keywords" value="yes">
+  <input type="hidden" name="area" value="default">
+</form>
+<div id="searchbox"></div><div class="sidebar-scroll"><div class="sidebar-tree">
+  <p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1 has-children"><a class="reference internal" href="../../../api/index.html">API Reference</a><input aria-label="Toggle navigation of API Reference" class="toctree-checkbox" id="toctree-checkbox-1" name="toctree-checkbox-1" role="switch" type="checkbox"/><label for="toctree-checkbox-1"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/belief.html">Belief</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/reasoning.html">Reasoning</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/environment.html">Environment</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/agents.html">Agents</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/driver.html">Driver</a></li>
+</ul>
+</li>
+</ul>
+
+</div>
+</div>
+
+      </div>
+      
+    </div>
+  </aside>
+  <div class="main">
+    <div class="content">
+      <div class="article-container">
+        <a href="#" class="back-to-top muted-link">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+          </svg>
+          <span>Back to top</span>
+        </a>
+        <div class="content-icon-container">
+          <div class="theme-toggle-container theme-toggle-content">
+            <button class="theme-toggle" aria-label="Toggle Light / Dark / Auto color theme">
+              <svg class="theme-icon-when-auto-light"><use href="#svg-sun-with-moon"></use></svg>
+              <svg class="theme-icon-when-auto-dark"><use href="#svg-moon-with-sun"></use></svg>
+              <svg class="theme-icon-when-dark"><use href="#svg-moon"></use></svg>
+              <svg class="theme-icon-when-light"><use href="#svg-sun"></use></svg>
+            </button>
+          </div>
+          <label class="toc-overlay-icon toc-content-icon no-toc" for="__toc">
+            <span class="icon"><svg><use href="#svg-toc"></use></svg></span>
+          </label>
+        </div>
+        <article role="main" id="furo-main-content">
+          <h1>Source code for firm_learning_reasoning.agents.vfi</h1><div class="highlight"><pre>
+<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.interpolate</span><span class="w"> </span><span class="kn">import</span> <span class="n">interp1d</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">brentq</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.base</span><span class="w"> </span><span class="kn">import</span> <span class="n">Agent</span>
+
+
+<div class="viewcode-block" id="VFIAgent">
+<a class="viewcode-back" href="../../../api/agents.html#firm_learning_reasoning.agents.vfi.VFIAgent">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">VFIAgent</span><span class="p">(</span><span class="n">Agent</span><span class="p">):</span>
+<span class="w">    </span><span class="sa">r</span><span class="sd">"""Value function iteration on any :class:`~firm_learning_reasoning.environment.base.Environment`.</span>
+
+<span class="sd">    Solves</span>
+
+<span class="sd">    .. math::</span>
+<span class="sd">        V(z, x) = \max_{(k', b')} \; r(z, x, k', b') + \beta\, \mathbb{E}\big[V(z', x') \mid z\big]</span>
+
+<span class="sd">    on ``env.z_grid`` :math:`\times` ``env.x_grid``, with :math:`V` linearly interpolated in</span>
+<span class="sd">    :math:`x`. :meth:`fit` runs two stages:</span>
+
+<span class="sd">    1. Discrete. Choose from the finite set ``env.vfi_actions(x)``: :meth:`_greedy_sweep`, then</span>
+<span class="sd">       :meth:`_howard_sweeps`, until :math:`V` stops moving.</span>
+<span class="sd">    2. Continuous. Move each action off the grid with :meth:`_refine_policy`, re-value it with</span>
+<span class="sd">       :meth:`_evaluate_policy`, and repeat until the policy stops moving.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">env</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"VFI"</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">env</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+        <span class="n">nz</span><span class="p">,</span> <span class="n">nx</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">actual_nz</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">x_grid</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">V</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">initial_value</span><span class="p">(),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">kp_pol</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">nz</span><span class="p">,</span> <span class="n">nx</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">bp_pol</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">nz</span><span class="p">,</span> <span class="n">nx</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_cache</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_v_interp</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_v_interp_for</span> <span class="o">=</span> <span class="kc">None</span>
+
+<div class="viewcode-block" id="VFIAgent.fit">
+<a class="viewcode-back" href="../../../api/agents.html#firm_learning_reasoning.agents.vfi.VFIAgent.fit">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-6</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">1000</span><span class="p">,</span> <span class="n">n_eval</span><span class="o">=</span><span class="mi">40</span><span class="p">,</span> <span class="n">n_howard</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">pol_tol</span><span class="o">=</span><span class="mf">1e-5</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Solve for ``V``, ``kp_pol`` and ``bp_pol``.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            tol (float): Sup-norm change in ``V`` that counts as converged.</span>
+<span class="sd">            max_iter (int): Cap on discrete greedy sweeps.</span>
+<span class="sd">            n_eval (int): Cap on Howard sweeps after each greedy sweep.</span>
+<span class="sd">            n_howard (int): Cap on continuous refine-and-evaluate rounds. ``0`` keeps the</span>
+<span class="sd">                discrete policy.</span>
+<span class="sd">            pol_tol (float): Sup-norm change in the policy that ends the continuous stage.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            VFIAgent: ``self``.</span>
+<span class="sd">        """</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cache</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_build_cache</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_iter</span><span class="p">):</span>
+            <span class="n">gap</span><span class="p">,</span> <span class="n">flow_star</span><span class="p">,</span> <span class="n">xn_star</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_greedy_sweep</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">gap</span> <span class="o">&lt;</span> <span class="n">tol</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_howard_sweeps</span><span class="p">(</span><span class="n">flow_star</span><span class="p">,</span> <span class="n">xn_star</span><span class="p">,</span> <span class="n">n_eval</span><span class="o">=</span><span class="n">n_eval</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="n">tol</span><span class="p">)</span>
+
+        <span class="c1"># continuous policy iteration: refine (k',b') off-grid, re-value, repeat until the</span>
+        <span class="c1"># policy stops moving. Smooths V' (hence the b'/velocity sawtooth) and leaves V</span>
+        <span class="c1"># consistent with the policy the agent actually plays.</span>
+        <span class="n">prev</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_howard</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_refine_policy</span><span class="p">()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_evaluate_policy</span><span class="p">(</span><span class="n">tol</span><span class="o">=</span><span class="n">tol</span><span class="p">)</span>
+            <span class="n">cur</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">concatenate</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">kp_pol</span><span class="o">.</span><span class="n">ravel</span><span class="p">(),</span> <span class="bp">self</span><span class="o">.</span><span class="n">bp_pol</span><span class="o">.</span><span class="n">ravel</span><span class="p">()])</span>
+            <span class="k">if</span> <span class="n">prev</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">cur</span> <span class="o">-</span> <span class="n">prev</span><span class="p">))</span> <span class="o">&lt;</span> <span class="n">pol_tol</span><span class="p">:</span>
+                <span class="k">break</span>
+            <span class="n">prev</span> <span class="o">=</span> <span class="n">cur</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_check_grid</span><span class="p">()</span>
+        <span class="k">return</span> <span class="bp">self</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_build_cache</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Pre-compute everything in the Bellman equation that does not depend on ``V``.</span>
+
+<span class="sd">        The Bellman right-hand side at a node :math:`(z, x)` and an action :math:`a` is</span>
+
+<span class="sd">        .. math::</span>
+<span class="sd">            r(z, x, a) + \beta\, \mathbb{E}V(x'(z, x, a)).</span>
+
+<span class="sd">        Only the last factor :math:`\mathbb{E}V` changes from sweep to sweep. The flow</span>
+<span class="sd">        :math:`r` and the landing point :math:`x'` are fixed by the model. So compute them one</span>
+<span class="sd">        time, for each node and each candidate action:</span>
+
+<span class="sd">        1. Ask the environment for the candidate actions at ``x``: ``env.vfi_actions(x)``.</span>
+<span class="sd">        2. For each ``z``, compute the flow ``env.flow`` and the landing point ``env.next_x``.</span>
+<span class="sd">        3. Store ``(k', b', flow, x')`` under the key ``(iz, ix)``.</span>
+
+<span class="sd">        Example:</span>
+<span class="sd">            Investment with 100 capital nodes and one ``z``: 100 entries, each with the</span>
+<span class="sd">            100 values of :math:`k'` on ``k_grid``. A greedy sweep then needs only one</span>
+<span class="sd">            ``np.interp`` call for each node.</span>
+<span class="sd">        """</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_cache</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">ix</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">x_grid</span><span class="p">):</span>
+            <span class="n">actions</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">vfi_actions</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">iz</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">z_grid</span><span class="p">):</span>
+                <span class="n">flow</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">flow</span><span class="p">(</span><span class="n">z</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">z</span><span class="p">),</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">actions</span><span class="o">=</span><span class="n">actions</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+                <span class="n">xn</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">next_x</span><span class="p">(</span><span class="n">z</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">z</span><span class="p">),</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">actions</span><span class="o">=</span><span class="n">actions</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float64</span><span class="p">)</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_cache</span><span class="p">[(</span><span class="n">iz</span><span class="p">,</span> <span class="n">ix</span><span class="p">)]</span> <span class="o">=</span> <span class="p">(</span><span class="n">actions</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">actions</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">],</span> <span class="n">flow</span><span class="p">,</span> <span class="n">xn</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_greedy_sweep</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""One Bellman update: take the best cached action at every node.</span>
+
+<span class="sd">        1. Average next period's value over shocks: :math:`\mathbb{E}V = P\,V`. Row ``iz``</span>
+<span class="sd">           is the expected value for a firm that is at ``z_grid[iz]`` today.</span>
+<span class="sd">        2. At each node, score every cached action:</span>
+<span class="sd">           :math:`\text{flow} + \beta\, \mathbb{E}V(x')`. :math:`\mathbb{E}V(x')` comes from</span>
+<span class="sd">           ``np.interp``, which is flat outside the grid.</span>
+<span class="sd">        3. Keep the best action. A penalty of :math:`10^{-8} k'` breaks ties toward the</span>
+<span class="sd">           smaller :math:`k'`.</span>
+<span class="sd">        4. Store the new ``V`` and the policy.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            tuple: ``(gap, flow_star, xn_star)``. ``gap`` is the sup-norm change in ``V``.</span>
+<span class="sd">            ``flow_star`` and ``xn_star`` are the flow and the landing point of the chosen</span>
+<span class="sd">            action at each node, for :meth:`_howard_sweeps`.</span>
+
+<span class="sd">        Example:</span>
+<span class="sd">            Two cached actions with flows ``[1.0, 0.5]`` and continuation values</span>
+<span class="sd">            ``[2.0, 3.0]``. With :math:`\beta = 0.9` the scores are ``[2.8, 3.2]``, so the</span>
+<span class="sd">            second action wins and ``V`` at that node becomes 3.2.</span>
+<span class="sd">        """</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span>
+        <span class="n">disc</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">p</span><span class="o">.</span><span class="n">effective_discount</span>
+        <span class="n">xg</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">x_grid</span>
+        <span class="n">nz</span><span class="p">,</span> <span class="n">nx</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">actual_nz</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">xg</span><span class="p">)</span>
+        <span class="n">flow_star</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">nz</span><span class="p">,</span> <span class="n">nx</span><span class="p">))</span>
+        <span class="n">xn_star</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">((</span><span class="n">nz</span><span class="p">,</span> <span class="n">nx</span><span class="p">))</span>
+        <span class="n">EV</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">P</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">V</span>
+        <span class="n">Vn</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">iz</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">nz</span><span class="p">):</span>
+            <span class="n">evz</span> <span class="o">=</span> <span class="n">EV</span><span class="p">[</span><span class="n">iz</span><span class="p">]</span>
+            <span class="k">for</span> <span class="n">ix</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">nx</span><span class="p">):</span>
+                <span class="n">kp</span><span class="p">,</span> <span class="n">bp</span><span class="p">,</span> <span class="n">flow</span><span class="p">,</span> <span class="n">xn</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_cache</span><span class="p">[(</span><span class="n">iz</span><span class="p">,</span> <span class="n">ix</span><span class="p">)]</span>
+                <span class="n">vals</span> <span class="o">=</span> <span class="n">flow</span> <span class="o">+</span> <span class="n">disc</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">xn</span><span class="p">,</span> <span class="n">xg</span><span class="p">,</span> <span class="n">evz</span><span class="p">)</span>  <span class="c1"># flat clamp: contraction-safe</span>
+                <span class="n">j</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">vals</span> <span class="o">-</span> <span class="mf">1e-8</span> <span class="o">*</span> <span class="n">kp</span><span class="p">))</span>  <span class="c1"># tie-break: never over-invest</span>
+                <span class="n">Vn</span><span class="p">[</span><span class="n">iz</span><span class="p">,</span> <span class="n">ix</span><span class="p">]</span> <span class="o">=</span> <span class="n">vals</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">kp_pol</span><span class="p">[</span><span class="n">iz</span><span class="p">,</span> <span class="n">ix</span><span class="p">]</span> <span class="o">=</span> <span class="n">kp</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">bp_pol</span><span class="p">[</span><span class="n">iz</span><span class="p">,</span> <span class="n">ix</span><span class="p">]</span> <span class="o">=</span> <span class="n">bp</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+                <span class="n">flow_star</span><span class="p">[</span><span class="n">iz</span><span class="p">,</span> <span class="n">ix</span><span class="p">]</span> <span class="o">=</span> <span class="n">flow</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+                <span class="n">xn_star</span><span class="p">[</span><span class="n">iz</span><span class="p">,</span> <span class="n">ix</span><span class="p">]</span> <span class="o">=</span> <span class="n">xn</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+        <span class="n">gap</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">Vn</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">V</span> <span class="o">=</span> <span class="n">Vn</span>
+        <span class="k">return</span> <span class="n">gap</span><span class="p">,</span> <span class="n">flow_star</span><span class="p">,</span> <span class="n">xn_star</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_howard_sweeps</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">flow_star</span><span class="p">,</span> <span class="n">xn_star</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">n_eval</span><span class="p">,</span> <span class="n">tol</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Re-value the greedy policy several times before the next greedy sweep.</span>
+
+<span class="sd">        A greedy sweep is expensive: it scores every cached action. But after a few sweeps</span>
+<span class="sd">        the chosen action stops changing, and only ``V`` is still moving. Howard's</span>
+<span class="sd">        improvement uses this:</span>
+
+<span class="sd">        1. Keep the chosen action at each node fixed, so its flow and :math:`x'` are fixed.</span>
+<span class="sd">        2. Apply :math:`V \leftarrow \text{flow} + \beta\, (P V)(x')`. This needs only one</span>
+<span class="sd">           ``np.interp`` call for each ``z``.</span>
+<span class="sd">        3. Repeat until ``V`` moves less than ``tol``, or ``n_eval`` times.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            flow_star (np.ndarray): Flow of the chosen action, shape ``(nz, nx)``.</span>
+<span class="sd">            xn_star (np.ndarray): Landing point of the chosen action, shape ``(nz, nx)``.</span>
+<span class="sd">            n_eval (int): Cap on the number of sweeps.</span>
+<span class="sd">            tol (float): Sup-norm change in ``V`` that stops the sweeps.</span>
+
+<span class="sd">        Example:</span>
+<span class="sd">            One node with flow 1, landing on itself, and :math:`\beta = 0.9`. Starting from</span>
+<span class="sd">            ``V = 0``, the sweeps give 1, 1.9, 2.71, ... toward :math:`1 / (1 - 0.9) = 10`.</span>
+<span class="sd">        """</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span>
+        <span class="n">disc</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">p</span><span class="o">.</span><span class="n">effective_discount</span>
+        <span class="n">xg</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">x_grid</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_eval</span><span class="p">):</span>
+            <span class="n">EVp</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">P</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">V</span>
+            <span class="n">Ve</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">iz</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">actual_nz</span><span class="p">):</span>
+                <span class="n">Ve</span><span class="p">[</span><span class="n">iz</span><span class="p">]</span> <span class="o">=</span> <span class="n">flow_star</span><span class="p">[</span><span class="n">iz</span><span class="p">]</span> <span class="o">+</span> <span class="n">disc</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">xn_star</span><span class="p">[</span><span class="n">iz</span><span class="p">],</span> <span class="n">xg</span><span class="p">,</span> <span class="n">EVp</span><span class="p">[</span><span class="n">iz</span><span class="p">])</span>
+            <span class="n">gap</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">Ve</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">V</span> <span class="o">=</span> <span class="n">Ve</span>
+            <span class="k">if</span> <span class="n">gap</span> <span class="o">&lt;</span> <span class="n">tol</span><span class="p">:</span>
+                <span class="k">break</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_evaluate_policy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">,</span> <span class="n">max_iter</span><span class="o">=</span><span class="mi">2000</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Find the value of the current policy exactly, to ``tol``.</span>
+
+<span class="sd">        This is :meth:`_howard_sweeps` run to convergence, for a policy that may be off the</span>
+<span class="sd">        grid:</span>
+
+<span class="sd">        1. Compute the flow and :math:`x'` of the policy ``(kp_pol, bp_pol)`` at every node.</span>
+<span class="sd">        2. Iterate :math:`V \leftarrow \text{flow} + \beta\, (P V)(x')` until ``V`` moves</span>
+<span class="sd">           less than ``tol``.</span>
+
+<span class="sd">        After this step, ``V`` is the value of the actions that the agent plays, not of the</span>
+<span class="sd">        grid actions.</span>
+
+<span class="sd">        Example:</span>
+<span class="sd">            If the refined policy at a node gives flow 1.02 instead of 1.00, ``V`` there</span>
+<span class="sd">            rises by about :math:`0.02 / (1 - \beta)` once the policy is held forever.</span>
+<span class="sd">        """</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span>
+        <span class="n">disc</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">p</span><span class="o">.</span><span class="n">effective_discount</span>
+        <span class="n">xg</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">x_grid</span>
+        <span class="n">flow</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">)</span>
+        <span class="n">xn</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">iz</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">z_grid</span><span class="p">):</span>
+            <span class="n">actions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">kp_pol</span><span class="p">[</span><span class="n">iz</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">bp_pol</span><span class="p">[</span><span class="n">iz</span><span class="p">]])</span>
+            <span class="n">flow</span><span class="p">[</span><span class="n">iz</span><span class="p">]</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">flow</span><span class="p">(</span><span class="n">z</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">z</span><span class="p">),</span> <span class="n">x</span><span class="o">=</span><span class="n">xg</span><span class="p">,</span> <span class="n">actions</span><span class="o">=</span><span class="n">actions</span><span class="p">)</span>
+            <span class="n">xn</span><span class="p">[</span><span class="n">iz</span><span class="p">]</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">next_x</span><span class="p">(</span><span class="n">z</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">z</span><span class="p">),</span> <span class="n">x</span><span class="o">=</span><span class="n">xg</span><span class="p">,</span> <span class="n">actions</span><span class="o">=</span><span class="n">actions</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">max_iter</span><span class="p">):</span>
+            <span class="n">EV</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">P</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">V</span>
+            <span class="n">Vn</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">iz</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">actual_nz</span><span class="p">):</span>
+                <span class="n">Vn</span><span class="p">[</span><span class="n">iz</span><span class="p">]</span> <span class="o">=</span> <span class="n">flow</span><span class="p">[</span><span class="n">iz</span><span class="p">]</span> <span class="o">+</span> <span class="n">disc</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">xn</span><span class="p">[</span><span class="n">iz</span><span class="p">],</span> <span class="n">xg</span><span class="p">,</span> <span class="n">EV</span><span class="p">[</span><span class="n">iz</span><span class="p">])</span>
+            <span class="n">gap</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">Vn</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">))</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">V</span> <span class="o">=</span> <span class="n">Vn</span>
+            <span class="k">if</span> <span class="n">gap</span> <span class="o">&lt;</span> <span class="n">tol</span><span class="p">:</span>
+                <span class="k">break</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_q</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">kp</span><span class="p">,</span> <span class="n">bp</span><span class="p">,</span> <span class="n">EV</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Bellman score :math:`r(z, x, k', b') + \beta\, \mathbb{E}V(x')` for each row.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            z (float): Today's shock.</span>
+<span class="sd">            x (np.ndarray): Today's state, one value for each row.</span>
+<span class="sd">            kp (np.ndarray): :math:`k'` for each row.</span>
+<span class="sd">            bp (np.ndarray): :math:`b'` for each row.</span>
+<span class="sd">            EV (np.ndarray): Expected value on ``x_grid`` given ``z``, shape ``(nx,)``.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            np.ndarray: One score for each row.</span>
+
+<span class="sd">        Example:</span>
+<span class="sd">            ``_q(1.0, np.array([2.0]), np.array([1.0]), np.array([0.5]), EV)`` is the score</span>
+<span class="sd">            of the action :math:`(k', b') = (1, 0.5)` at :math:`(z, x) = (1, 2)`.</span>
+<span class="sd">        """</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span>
+        <span class="n">actions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">kp</span><span class="p">,</span> <span class="n">bp</span><span class="p">])</span>
+        <span class="n">xn</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">next_x</span><span class="p">(</span><span class="n">z</span><span class="o">=</span><span class="n">z</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">actions</span><span class="o">=</span><span class="n">actions</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">env</span><span class="o">.</span><span class="n">flow</span><span class="p">(</span><span class="n">z</span><span class="o">=</span><span class="n">z</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">actions</span><span class="o">=</span><span class="n">actions</span><span class="p">)</span> <span class="o">+</span> <span class="n">env</span><span class="o">.</span><span class="n">p</span><span class="o">.</span><span class="n">effective_discount</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span>
+            <span class="n">xn</span><span class="p">,</span> <span class="n">env</span><span class="o">.</span><span class="n">x_grid</span><span class="p">,</span> <span class="n">EV</span>
+        <span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_golden_b</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">kp</span><span class="p">,</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">,</span> <span class="n">EV</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">n_gold</span><span class="o">=</span><span class="mi">60</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Best :math:`b'` in ``[lo, hi]`` for each row, by golden-section search.</span>
+
+<span class="sd">        For a fixed :math:`k'`, the score as a function of :math:`b'` has one peak. Golden</span>
+<span class="sd">        section finds the peak without derivatives:</span>
+
+<span class="sd">        1. Start with the bracket :math:`[a, b] = [\text{lo}, \text{hi}]`.</span>
+<span class="sd">        2. Put two probes inside it at the golden ratio:</span>
+<span class="sd">           :math:`c_1 = b - \varphi^{-1}(b - a)` and :math:`c_2 = a + \varphi^{-1}(b - a)`,</span>
+<span class="sd">           with :math:`\varphi^{-1} \approx 0.618`.</span>
+<span class="sd">        3. If :math:`q(c_1) &gt; q(c_2)`, the peak is left of :math:`c_2`: set :math:`b = c_2`.</span>
+<span class="sd">           If not, set :math:`a = c_1`.</span>
+<span class="sd">        4. Repeat ``n_gold`` times. Each step keeps 61.8% of the bracket, so 60 steps shrink</span>
+<span class="sd">           it by a factor of about :math:`10^{-13}`.</span>
+<span class="sd">        5. Return the midpoint of the final bracket.</span>
+
+<span class="sd">        All rows run at the same time. A row with ``lo &gt; hi`` has no feasible :math:`b'` and</span>
+<span class="sd">        gets the score :math:`-10^{18}`. A row with ``lo == hi`` returns ``lo``.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            z (float): Today's shock.</span>
+<span class="sd">            x (np.ndarray): Today's state for each row.</span>
+<span class="sd">            kp (np.ndarray): :math:`k'` for each row.</span>
+<span class="sd">            lo (np.ndarray): Lower bound of :math:`b'` for each row.</span>
+<span class="sd">            hi (np.ndarray): Upper bound of :math:`b'` for each row.</span>
+<span class="sd">            EV (np.ndarray): Expected value on ``x_grid`` given ``z``.</span>
+<span class="sd">            n_gold (int): Number of bracket steps.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            tuple: ``(bstar, vstar)``, the best :math:`b'` and its score for each row.</span>
+
+<span class="sd">        Example:</span>
+<span class="sd">            Score :math:`-(b' - 0.3)^2` on ``[0, 1]``. The probes are 0.382 and 0.618, and</span>
+<span class="sd">            0.382 scores higher, so the bracket becomes ``[0, 0.618]``. The bracket keeps</span>
+<span class="sd">            shrinking toward 0.3.</span>
+<span class="sd">        """</span>
+        <span class="n">ok</span> <span class="o">=</span> <span class="n">hi</span> <span class="o">&gt;=</span> <span class="n">lo</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">val</span><span class="p">(</span><span class="n">bv</span><span class="p">):</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">ok</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_q</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">kp</span><span class="p">,</span> <span class="n">bv</span><span class="p">,</span> <span class="n">EV</span><span class="p">),</span> <span class="o">-</span><span class="mf">1e18</span><span class="p">)</span>
+
+        <span class="n">invphi</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+        <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">lo</span><span class="o">.</span><span class="n">copy</span><span class="p">(),</span> <span class="n">hi</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+        <span class="n">c1</span> <span class="o">=</span> <span class="n">b</span> <span class="o">-</span> <span class="n">invphi</span> <span class="o">*</span> <span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span>
+        <span class="n">c2</span> <span class="o">=</span> <span class="n">a</span> <span class="o">+</span> <span class="n">invphi</span> <span class="o">*</span> <span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span>
+        <span class="n">f1</span><span class="p">,</span> <span class="n">f2</span> <span class="o">=</span> <span class="n">val</span><span class="p">(</span><span class="n">c1</span><span class="p">),</span> <span class="n">val</span><span class="p">(</span><span class="n">c2</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n_gold</span><span class="p">):</span>
+            <span class="n">m</span> <span class="o">=</span> <span class="n">f1</span> <span class="o">&gt;</span> <span class="n">f2</span>
+            <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">c2</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
+            <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">c1</span><span class="p">)</span>
+            <span class="n">c1</span> <span class="o">=</span> <span class="n">b</span> <span class="o">-</span> <span class="n">invphi</span> <span class="o">*</span> <span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span>
+            <span class="n">c2</span> <span class="o">=</span> <span class="n">a</span> <span class="o">+</span> <span class="n">invphi</span> <span class="o">*</span> <span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span>
+            <span class="n">f1</span><span class="p">,</span> <span class="n">f2</span> <span class="o">=</span> <span class="n">val</span><span class="p">(</span><span class="n">c1</span><span class="p">),</span> <span class="n">val</span><span class="p">(</span><span class="n">c2</span><span class="p">)</span>
+        <span class="n">bstar</span> <span class="o">=</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="n">b</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">bstar</span><span class="p">,</span> <span class="n">val</span><span class="p">(</span><span class="n">bstar</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_parabolic_k</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">j</span><span class="p">,</span> <span class="n">vals</span><span class="p">,</span> <span class="n">kp</span><span class="p">,</span> <span class="n">bp</span><span class="p">,</span> <span class="n">EV</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">n_gold</span><span class="o">=</span><span class="mi">60</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Move each :math:`k'` from its grid point to the peak of a parabola.</span>
+
+<span class="sd">        :meth:`_refine_policy` gives the best grid index ``j`` at each node. The true peak</span>
+<span class="sd">        is usually between grid points. To estimate it:</span>
+
+<span class="sd">        1. Take the three grid points :math:`k_{j-1}, k_j, k_{j+1}` and their scores</span>
+<span class="sd">           :math:`y_0, y_1, y_2`.</span>
+<span class="sd">        2. Fit the parabola through these three points. Its vertex is</span>
+
+<span class="sd">           .. math::</span>
+<span class="sd">               k_v = k_j - \frac{1}{2}</span>
+<span class="sd">                     \frac{(k_j - k_{j-1})^2 (y_1 - y_2) - (k_j - k_{j+1})^2 (y_1 - y_0)}</span>
+<span class="sd">                          {(k_j - k_{j-1})(y_1 - y_2) - (k_j - k_{j+1})(y_1 - y_0)}.</span>
+
+<span class="sd">        3. Clip :math:`k_v` to :math:`[k_{j-1}, k_{j+1}]`.</span>
+<span class="sd">        4. Find the best :math:`b'` at :math:`k_v` with :meth:`_golden_b`.</span>
+<span class="sd">        5. Keep :math:`(k_v, b')` only if its score is at least :math:`y_1`. If not, keep</span>
+<span class="sd">           the grid action.</span>
+
+<span class="sd">        Nodes with ``j`` at either end of ``k_grid`` have no parabola and keep the grid action.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            z (float): Today's shock.</span>
+<span class="sd">            j (np.ndarray): Best grid index for each node, shape ``(nx,)``.</span>
+<span class="sd">            vals (np.ndarray): Score of each grid :math:`k'` at each node, shape ``(nx, nk)``.</span>
+<span class="sd">            kp (np.ndarray): Grid :math:`k'` for each node.</span>
+<span class="sd">            bp (np.ndarray): Best :math:`b'` at that grid :math:`k'`.</span>
+<span class="sd">            EV (np.ndarray): Expected value on ``x_grid`` given ``z``.</span>
+<span class="sd">            n_gold (int): Bracket steps for :meth:`_golden_b`.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            tuple: ``(kp, bp)`` after refinement, each shape ``(nx,)``.</span>
+
+<span class="sd">        Example:</span>
+<span class="sd">            Grid points ``k = [1, 2, 3]`` with scores ``[0, 1, 0.5]``. The vertex is at</span>
+<span class="sd">            ``k = 2 + 0.5 * 0.5 / 1.5 ≈ 2.17``, right of 2, because the score falls less to</span>
+<span class="sd">            the right.</span>
+<span class="sd">        """</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span>
+        <span class="n">xg</span><span class="p">,</span> <span class="n">kg</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">x_grid</span><span class="p">,</span> <span class="n">env</span><span class="o">.</span><span class="n">k_grid</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">xg</span><span class="p">))</span>
+        <span class="n">jl</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">maximum</span><span class="p">(</span><span class="n">j</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+        <span class="n">jr</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">minimum</span><span class="p">(</span><span class="n">j</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">kg</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="n">x0</span><span class="p">,</span> <span class="n">x1</span><span class="p">,</span> <span class="n">x2</span> <span class="o">=</span> <span class="n">kg</span><span class="p">[</span><span class="n">jl</span><span class="p">],</span> <span class="n">kg</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">kg</span><span class="p">[</span><span class="n">jr</span><span class="p">]</span>
+        <span class="n">y0</span><span class="p">,</span> <span class="n">y1</span><span class="p">,</span> <span class="n">y2</span> <span class="o">=</span> <span class="n">vals</span><span class="p">[</span><span class="n">rows</span><span class="p">,</span> <span class="n">jl</span><span class="p">],</span> <span class="n">vals</span><span class="p">[</span><span class="n">rows</span><span class="p">,</span> <span class="n">j</span><span class="p">],</span> <span class="n">vals</span><span class="p">[</span><span class="n">rows</span><span class="p">,</span> <span class="n">jr</span><span class="p">]</span>
+        <span class="n">denom</span> <span class="o">=</span> <span class="p">(</span><span class="n">x1</span> <span class="o">-</span> <span class="n">x0</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">y1</span> <span class="o">-</span> <span class="n">y2</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">x1</span> <span class="o">-</span> <span class="n">x2</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">y1</span> <span class="o">-</span> <span class="n">y0</span><span class="p">)</span>
+        <span class="n">inner</span> <span class="o">=</span> <span class="p">(</span><span class="n">j</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">j</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">kg</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">denom</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mf">1e-300</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">np</span><span class="o">.</span><span class="n">errstate</span><span class="p">(</span><span class="n">divide</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">,</span> <span class="n">invalid</span><span class="o">=</span><span class="s2">"ignore"</span><span class="p">):</span>
+            <span class="n">kv</span> <span class="o">=</span> <span class="n">x1</span> <span class="o">-</span> <span class="mf">0.5</span> <span class="o">*</span> <span class="p">((</span><span class="n">x1</span> <span class="o">-</span> <span class="n">x0</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">y1</span> <span class="o">-</span> <span class="n">y2</span><span class="p">)</span> <span class="o">-</span> <span class="p">(</span><span class="n">x1</span> <span class="o">-</span> <span class="n">x2</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="p">(</span><span class="n">y1</span> <span class="o">-</span> <span class="n">y0</span><span class="p">))</span> <span class="o">/</span> <span class="n">denom</span>
+        <span class="n">kv</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">inner</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">kv</span><span class="p">,</span> <span class="n">x0</span><span class="p">,</span> <span class="n">x2</span><span class="p">),</span> <span class="n">x1</span><span class="p">)</span>
+        <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">b_bounds</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">xg</span><span class="p">,</span> <span class="n">kp</span><span class="o">=</span><span class="n">kv</span><span class="p">)</span>
+        <span class="n">bv</span><span class="p">,</span> <span class="n">vv</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_golden_b</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">xg</span><span class="p">,</span> <span class="n">kv</span><span class="p">,</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">,</span> <span class="n">EV</span><span class="p">,</span> <span class="n">n_gold</span><span class="o">=</span><span class="n">n_gold</span><span class="p">)</span>
+        <span class="n">take</span> <span class="o">=</span> <span class="n">inner</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">vv</span> <span class="o">&gt;=</span> <span class="n">y1</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">take</span><span class="p">,</span> <span class="n">kv</span><span class="p">,</span> <span class="n">kp</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">take</span><span class="p">,</span> <span class="n">bv</span><span class="p">,</span> <span class="n">bp</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_refine_policy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">n_gold</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tie</span><span class="o">=</span><span class="mf">1e-8</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Replace the discrete policy with a continuous one, for the current ``V``.</span>
+
+<span class="sd">        The greedy sweep can only choose actions on the grid, so the policy moves in steps.</span>
+<span class="sd">        This method removes the steps, for each ``z``:</span>
+
+<span class="sd">        1. For every node ``x`` and every grid :math:`k'`, ask the environment for the</span>
+<span class="sd">           feasible :math:`b'` interval: ``env.b_bounds``.</span>
+<span class="sd">        2. Find the best :math:`b'` in each interval with :meth:`_golden_b`. Now :math:`b'`</span>
+<span class="sd">           is continuous.</span>
+<span class="sd">        3. At each node, choose the grid :math:`k'` with the highest score. A penalty of</span>
+<span class="sd">           ``tie`` times :math:`k'` breaks ties toward the smaller :math:`k'`.</span>
+<span class="sd">        4. Move that :math:`k'` off the grid with :meth:`_parabolic_k`.</span>
+<span class="sd">        5. If a node has no feasible action, play the smallest :math:`k'` with the largest</span>
+<span class="sd">           :math:`b'`.</span>
+
+<span class="sd">        Example:</span>
+<span class="sd">            Investment: :math:`b'` is fixed by :math:`k'` (``lo == hi``), so only step 4</span>
+<span class="sd">            changes the policy. Entrepreneur: steps 2 and 4 both change it.</span>
+<span class="sd">        """</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span>
+        <span class="n">xg</span><span class="p">,</span> <span class="n">kg</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">x_grid</span><span class="p">,</span> <span class="n">env</span><span class="o">.</span><span class="n">k_grid</span>
+        <span class="n">nx</span><span class="p">,</span> <span class="n">nk</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">xg</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">kg</span><span class="p">)</span>
+        <span class="n">rows</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">nx</span><span class="p">)</span>
+        <span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="n">xg</span><span class="p">,</span> <span class="n">nk</span><span class="p">)</span>
+        <span class="n">KP</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tile</span><span class="p">(</span><span class="n">kg</span><span class="p">,</span> <span class="n">nx</span><span class="p">)</span>
+        <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">b_bounds</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="n">X</span><span class="p">,</span> <span class="n">kp</span><span class="o">=</span><span class="n">KP</span><span class="p">)</span>
+        <span class="n">none</span> <span class="o">=</span> <span class="o">~</span><span class="n">np</span><span class="o">.</span><span class="n">any</span><span class="p">((</span><span class="n">hi</span> <span class="o">&gt;=</span> <span class="n">lo</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">nx</span><span class="p">,</span> <span class="n">nk</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">EV_all</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">P</span> <span class="o">@</span> <span class="bp">self</span><span class="o">.</span><span class="n">V</span>
+        <span class="k">for</span> <span class="n">iz</span><span class="p">,</span> <span class="n">zz</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">z_grid</span><span class="p">):</span>
+            <span class="n">z</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">zz</span><span class="p">)</span>
+            <span class="n">bstar</span><span class="p">,</span> <span class="n">vals</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_golden_b</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">KP</span><span class="p">,</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">,</span> <span class="n">EV_all</span><span class="p">[</span><span class="n">iz</span><span class="p">],</span> <span class="n">n_gold</span><span class="o">=</span><span class="n">n_gold</span><span class="p">)</span>
+            <span class="n">bstar</span><span class="p">,</span> <span class="n">vals</span> <span class="o">=</span> <span class="n">bstar</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">nx</span><span class="p">,</span> <span class="n">nk</span><span class="p">),</span> <span class="n">vals</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">nx</span><span class="p">,</span> <span class="n">nk</span><span class="p">)</span>
+            <span class="n">j</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">vals</span> <span class="o">-</span> <span class="n">tie</span> <span class="o">*</span> <span class="n">kg</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+            <span class="n">kp</span><span class="p">,</span> <span class="n">bp</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_parabolic_k</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">j</span><span class="p">,</span> <span class="n">vals</span><span class="p">,</span> <span class="n">kg</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">bstar</span><span class="p">[</span><span class="n">rows</span><span class="p">,</span> <span class="n">j</span><span class="p">],</span> <span class="n">EV_all</span><span class="p">[</span><span class="n">iz</span><span class="p">],</span> <span class="n">n_gold</span><span class="o">=</span><span class="n">n_gold</span><span class="p">)</span>
+            <span class="n">kp</span><span class="p">[</span><span class="n">none</span><span class="p">]</span> <span class="o">=</span> <span class="n">kg</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+            <span class="n">bp</span><span class="p">[</span><span class="n">none</span><span class="p">]</span> <span class="o">=</span> <span class="n">hi</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">nx</span><span class="p">,</span> <span class="n">nk</span><span class="p">)[</span><span class="n">none</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">kp_pol</span><span class="p">[</span><span class="n">iz</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">bp_pol</span><span class="p">[</span><span class="n">iz</span><span class="p">]</span> <span class="o">=</span> <span class="n">kp</span><span class="p">,</span> <span class="n">bp</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_check_grid</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Warn if the rest point of ``x`` is at or above the top of ``x_grid``.</span>
+
+<span class="sd">        Below its rest point :math:`\bar x`, the state rises: :math:`x' &gt; x`. So if the</span>
+<span class="sd">        policy at the top node still gives :math:`x' \ge x_{\max}`, then</span>
+<span class="sd">        :math:`\bar x \ge x_{\max}`. The ergodic region is then off the grid, and ``V`` and</span>
+<span class="sd">        the policy are biased there. The case :math:`x' = x_{\max}` covers environments</span>
+<span class="sd">        whose action grid caps :math:`x'` at :math:`x_{\max}`, as in investment.</span>
+
+<span class="sd">        Example:</span>
+<span class="sd">            Entrepreneur with ``wealth_max = 2`` and :math:`\bar\omega = 2.6`: at</span>
+<span class="sd">            :math:`\omega = 2` the policy gives :math:`\omega' &gt; 2`, so this warns.</span>
+<span class="sd">            Investment with ``capital_max = 5`` and :math:`k^* = 9.9`: at :math:`k = 5` the policy</span>
+<span class="sd">            stays at :math:`k' = 5`, so this warns.</span>
+<span class="sd">        """</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span>
+        <span class="n">top</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">x_grid</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">iz</span><span class="p">,</span> <span class="n">z</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">z_grid</span><span class="p">):</span>
+            <span class="n">action</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="bp">self</span><span class="o">.</span><span class="n">kp_pol</span><span class="p">[</span><span class="n">iz</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="bp">self</span><span class="o">.</span><span class="n">bp_pol</span><span class="p">[</span><span class="n">iz</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]]])</span>
+            <span class="n">xn</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">next_x</span><span class="p">(</span><span class="n">z</span><span class="o">=</span><span class="nb">float</span><span class="p">(</span><span class="n">z</span><span class="p">),</span> <span class="n">x</span><span class="o">=</span><span class="n">top</span><span class="p">,</span> <span class="n">actions</span><span class="o">=</span><span class="n">action</span><span class="p">))[</span><span class="mi">0</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">xn</span> <span class="o">&gt;=</span> <span class="n">top</span> <span class="o">-</span> <span class="mf">1e-9</span><span class="p">:</span>
+                <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"[VFI] x_grid top (</span><span class="si">{</span><span class="n">top</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">) is at or below the rest point at "</span>
+                    <span class="sa">f</span><span class="s2">"z=</span><span class="si">{</span><span class="nb">float</span><span class="p">(</span><span class="n">z</span><span class="p">)</span><span class="si">:</span><span class="s2">.3g</span><span class="si">}</span><span class="s2">: "</span>
+                    <span class="sa">f</span><span class="s2">"the ergodic region is off-grid and V/policy are biased there. Widen the "</span>
+                    <span class="sa">f</span><span class="s2">"grid (for the entrepreneur, calibrate_grids does this)."</span>
+                <span class="p">)</span>
+                <span class="k">return</span>
+
+<div class="viewcode-block" id="VFIAgent.policy">
+<a class="viewcode-back" href="../../../api/agents.html#firm_learning_reasoning.agents.vfi.VFIAgent.policy">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">policy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Optimal ``(k', b')`` at ``state``, linearly interpolated in :math:`x`.</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            state (tuple): ``(z, x)``.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            Tuple[float, float]: ``(kp, bp)``.</span>
+<span class="sd">        """</span>
+        <span class="n">z</span><span class="p">,</span> <span class="n">x</span> <span class="o">=</span> <span class="n">state</span>
+        <span class="n">iz</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_z_index</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+        <span class="n">xg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">x_grid</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">xg</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">kp_pol</span><span class="p">[</span><span class="n">iz</span><span class="p">])),</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">xg</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bp_pol</span><span class="p">[</span><span class="n">iz</span><span class="p">]))</span></div>
+
+
+<div class="viewcode-block" id="VFIAgent.policy_vec">
+<a class="viewcode-back" href="../../../api/agents.html#firm_learning_reasoning.agents.vfi.VFIAgent.policy_vec">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">policy_vec</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="nb">float</span><span class="p">))</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">atleast_1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="nb">float</span><span class="p">))</span>
+        <span class="n">xg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">x_grid</span>
+        <span class="n">iz</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">z_grid</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">z</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:])</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="n">kp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="n">bp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">iz</span><span class="p">):</span>
+            <span class="n">m</span> <span class="o">=</span> <span class="n">iz</span> <span class="o">==</span> <span class="n">j</span>
+            <span class="n">kp</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">m</span><span class="p">],</span> <span class="n">xg</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">kp_pol</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+            <span class="n">bp</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">m</span><span class="p">],</span> <span class="n">xg</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">bp_pol</span><span class="p">[</span><span class="n">j</span><span class="p">])</span>
+        <span class="k">return</span> <span class="n">kp</span><span class="p">,</span> <span class="n">bp</span></div>
+
+
+<div class="viewcode-block" id="VFIAgent.value">
+<a class="viewcode-back" href="../../../api/agents.html#firm_learning_reasoning.agents.vfi.VFIAgent.value">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">initial_state</span><span class="p">(</span><span class="n">z0</span><span class="o">=</span><span class="n">z</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">x</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">x</span>
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">interp</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">x_grid</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">_z_index</span><span class="p">(</span><span class="n">z</span><span class="p">)]))</span></div>
+
+
+<div class="viewcode-block" id="VFIAgent.fixed_point">
+<a class="viewcode-back" href="../../../api/agents.html#firm_learning_reasoning.agents.vfi.VFIAgent.fixed_point">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">fixed_point</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="mf">1.0</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Rest point of the state under the policy, :math:`x'(\bar x) = \bar x`, at ``z``."""</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span>
+        <span class="n">xg</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">x_grid</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">gap</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+            <span class="n">action</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">policy</span><span class="p">((</span><span class="n">z</span><span class="p">,</span> <span class="n">x</span><span class="p">))])</span>
+            <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">ravel</span><span class="p">(</span><span class="n">env</span><span class="o">.</span><span class="n">next_x</span><span class="p">(</span><span class="n">z</span><span class="o">=</span><span class="n">z</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">actions</span><span class="o">=</span><span class="n">action</span><span class="p">))[</span><span class="mi">0</span><span class="p">])</span> <span class="o">-</span> <span class="n">x</span>
+
+        <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">brentq</span><span class="p">(</span><span class="n">gap</span><span class="p">,</span> <span class="n">xg</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">xg</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]))</span></div>
+
+
+<div class="viewcode-block" id="VFIAgent.action_value">
+<a class="viewcode-back" href="../../../api/agents.html#firm_learning_reasoning.agents.vfi.VFIAgent.action_value">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">action_value</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">gamma</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">prior_z_index</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Action value :math:`Q^*` at the features ``X`` implied by the solved ``V``.</span>
+
+<span class="sd">        Bellman decomposition with the stochastic continuation:</span>
+
+<span class="sd">        .. math::</span>
+<span class="sd">            Q^*(z, x, a) = r(z, x, a) + \gamma\, \mathbb{E}\big[V(z', x') \mid z\big]</span>
+<span class="sd">                         = r(z, x, a) + \gamma \sum_j P_{iz(z), j}\, V_j(x').</span>
+
+<span class="sd">        Args:</span>
+<span class="sd">            X (np.ndarray): Query features, rows as ``env.featurize`` builds them.</span>
+<span class="sd">            gamma (float, optional): Continuation discount. Defaults to the environment's</span>
+<span class="sd">                ``effective_discount``.</span>
+<span class="sd">            prior_z_index (int, optional): If set, the continuation conditions on</span>
+<span class="sd">                ``z_grid[prior_z_index]`` instead of the query's ``z``: beliefs calibrated to</span>
+<span class="sd">                that type while living at the real ``z`` (the flow and :math:`x'` still</span>
+<span class="sd">                use the actual query ``z``). ``None`` (default) gives the correct value.</span>
+
+<span class="sd">        Returns:</span>
+<span class="sd">            np.ndarray: :math:`Q^*` at each row of ``X``, shape ``(n,)``.</span>
+<span class="sd">        """</span>
+        <span class="n">env</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span>
+        <span class="n">g</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">p</span><span class="o">.</span><span class="n">effective_discount</span> <span class="k">if</span> <span class="n">gamma</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">gamma</span>
+        <span class="n">z_grid</span><span class="p">,</span> <span class="n">P</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">z_grid</span><span class="p">,</span> <span class="n">env</span><span class="o">.</span><span class="n">P</span>
+        <span class="n">z</span><span class="p">,</span> <span class="n">x</span><span class="p">,</span> <span class="n">actions</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">split_features</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+        <span class="n">flow</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">flow</span><span class="p">(</span><span class="n">z</span><span class="o">=</span><span class="n">z</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">actions</span><span class="o">=</span><span class="n">actions</span><span class="p">)</span>
+        <span class="n">x_next</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">next_x</span><span class="p">(</span><span class="n">z</span><span class="o">=</span><span class="n">z</span><span class="p">,</span> <span class="n">x</span><span class="o">=</span><span class="n">x</span><span class="p">,</span> <span class="n">actions</span><span class="o">=</span><span class="n">actions</span><span class="p">)</span>
+
+        <span class="k">if</span> <span class="n">prior_z_index</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">iz</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">z_grid</span><span class="p">[:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">z</span><span class="p">[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:])</span><span class="o">.</span><span class="n">argmin</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">iz</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">z</span><span class="p">),</span> <span class="n">prior_z_index</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">int</span><span class="p">)</span>
+
+        <span class="c1"># continuation: E[V(z', x') | z_iz] = sum_j P[iz, j] * V_j(x')</span>
+        <span class="n">Vmat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">column_stack</span><span class="p">([</span><span class="n">f</span><span class="p">(</span><span class="n">x_next</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_value_interpolators</span><span class="p">()])</span>
+        <span class="n">cont</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">P</span><span class="p">[</span><span class="n">iz</span><span class="p">,</span> <span class="p">:]</span> <span class="o">*</span> <span class="n">Vmat</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># row-wise dot</span>
+        <span class="k">return</span> <span class="n">flow</span> <span class="o">+</span> <span class="n">g</span> <span class="o">*</span> <span class="n">cont</span></div>
+
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">_value_interpolators</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sa">r</span><span class="sd">"""Per-z linear interpolants of ``V`` in :math:`x`."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_v_interp_for</span> <span class="ow">is</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">:</span>
+            <span class="n">xg</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">x_grid</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_v_interp</span> <span class="o">=</span> <span class="p">[</span>
+                <span class="n">interp1d</span><span class="p">(</span><span class="n">xg</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">V</span><span class="p">[</span><span class="n">iz</span><span class="p">],</span> <span class="n">kind</span><span class="o">=</span><span class="s2">"linear"</span><span class="p">,</span> <span class="n">fill_value</span><span class="o">=</span><span class="s2">"extrapolate"</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">iz</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">env</span><span class="o">.</span><span class="n">z_grid</span><span class="p">))</span>
+            <span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_v_interp_for</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">V</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_v_interp</span></div>
+
+</pre></div>
+        </article>
+      </div>
+      <footer>
+        
+        <div class="related-pages">
+          
+          
+        </div>
+        <div class="bottom-of-page">
+          <div class="left-details">
+            <div class="copyright">
+                Copyright &#169; 2026, Adam Costarino
+            </div>
+            Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a class="muted-link" href="https://pradyunsg.me">@pradyunsg</a>'s
+            
+            <a href="https://github.com/pradyunsg/furo">Furo</a>
+            
+          </div>
+          <div class="right-details">
+            
+          </div>
+        </div>
+        
+      </footer>
+    </div>
+    <aside class="toc-drawer no-toc">
+      
+      
+      
+    </aside>
+  </div>
+</div><script src="../../../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <script src="../../../_static/scripts/furo.js?v=46bd48cc"></script>
+    </body>
+</html>
