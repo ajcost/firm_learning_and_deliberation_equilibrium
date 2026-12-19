@@ -1,13 +1,13 @@
 /* TODO: comment potentially needed here */
 :root {
-  --neon-pink: #ff3cac;
-  --neon-cyan: #2de2e6;
-  --neon-violet: #b967ff;
-  --neon-mint: #3dffa2;
-  --neon-amber: #ffd166;
-  --card-border: #2c2342;
-  --card-header: #1f1830;
-  --card-body: #17121f;
+  --neon-pink: #c9729e;
+  --neon-cyan: #7fb3c2;
+  --neon-violet: #a291d1;
+  --neon-mint: #8cbf9f;
+  --neon-amber: #d4b26a;
+  --card-border: #2a2733;
+  --card-header: #1e1c25;
+  --card-body: #18161d;
 }
 
 .theme-toggle-container {
@@ -16,14 +16,13 @@
 
 ::selection {
   background: var(--neon-pink);
-  color: #0f0c17;
+  color: #100f14;
 }
 
 h1 {
   font-weight: 900;
   letter-spacing: -0.01em;
   color: #fff;
-  text-shadow: 0 0 14px rgba(255, 60, 172, 0.45);
 }
 
 h2 {
@@ -43,7 +42,6 @@ h4 {
   font-size: 1.35rem;
   text-align: center;
   color: var(--neon-pink);
-  text-shadow: 0 0 10px rgba(255, 60, 172, 0.5);
 }
 
 .sidebar-tree .current-page > .reference {
@@ -90,7 +88,7 @@ dl.py > dt em.property {
   font-style: normal;
   font-size: 0.75em;
   text-transform: lowercase;
-  color: #0f0c17;
+  color: #100f14;
   background: var(--neon-violet);
   border-radius: 3px;
   padding: 0.05em 0.4em;
