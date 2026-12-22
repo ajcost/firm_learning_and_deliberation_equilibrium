@@ -54,6 +54,18 @@ h4 {
   color: var(--neon-cyan);
 }
 
+.sidebar-tree .toctree-checkbox ~ ul {
+  display: block;
+}
+
+.sidebar-tree label {
+  display: none;
+}
+
+.sidebar-tree li.has-children > .reference {
+  padding-right: var(--sidebar-item-spacing-horizontal);
+}
+
 dl.py:not(.field-list) {
   border: 1px solid var(--card-border);
   border-radius: 6px;
