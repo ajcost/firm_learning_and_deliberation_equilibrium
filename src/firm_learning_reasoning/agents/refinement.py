@@ -29,9 +29,7 @@ def _has_vfi_hooks(env: Any) -> bool:
 
 def _action_dim(env: Any) -> int:
     dim = getattr(env, "action_dim", None)
-    return (
-        int(dim) if dim is not None else int(np.atleast_2d(env.vfi_actions(env.x_grid[0])).shape[1])
-    )
+    return dim if dim is not None else np.atleast_2d(env.vfi_actions(env.x_grid[0])).shape[1]
 
 
 def _bellman_q(
@@ -76,8 +74,7 @@ class OneControlGoldenRefiner:
     def __call__(self, env: Any, V: np.ndarray) -> np.ndarray:
         xg, EV_all = env.x_grid, env.P @ V
         pol = np.empty((len(env.z_grid), len(xg), 1))
-        for iz, zz in enumerate(env.z_grid):
-            z = float(zz)
+        for iz, z in enumerate(env.z_grid):
             lo, hi = (
                 np.broadcast_to(np.asarray(v, float), xg.shape)
                 for v in env.action_bounds(z=z, x=xg)
@@ -138,8 +135,7 @@ class TwoControlRefiner:
         rows, X, A0 = np.arange(nx), np.repeat(xg, n0), np.tile(g0, nx)
         EV_all = env.P @ V
         pol = np.empty((len(env.z_grid), nx, 2))
-        for iz, zz in enumerate(env.z_grid):
-            z = float(zz)
+        for iz, z in enumerate(env.z_grid):
             lo, hi = (
                 np.broadcast_to(np.asarray(v, float), X.shape)
                 for v in env.secondary_action_bounds(z=z, x=X, a0=A0)

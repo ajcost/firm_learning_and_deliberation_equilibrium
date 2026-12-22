@@ -63,7 +63,7 @@ class Environment(ABC):
 
     def gp_target(self, *, state: Any, action: np.ndarray, reward: float) -> float:
         """Return the TD observation target passed to the GP; defaults to ``reward``."""
-        return float(reward)
+        return reward
 
 
 class ScalarShockVFIEnvironment(Environment):
@@ -106,16 +106,16 @@ class ScalarShockVFIEnvironment(Environment):
     ) -> tuple[float, float]:
         """Return ``(z0, x0)``, drawing ``z0`` from ``productivity`` when ``None``."""
         rng = self.rng if rng is None else rng
-        z = float(self.productivity.initial(n=1, rng=rng)[0]) if z0 is None else float(z0)
-        return (z, float(self.initial_x) if x0 is None else float(x0))
+        z = self.productivity.initial(n=1, rng=rng).item() if z0 is None else z0
+        return (z, self.initial_x if x0 is None else x0)
 
     def action_quadrature(self, state: tuple[float, float]) -> tuple[np.ndarray, np.ndarray]:
-        return self.quadrature(self, (float(state[0]), float(state[1])))
+        return self.quadrature(self, state)
 
     def featurize(self, *, state: tuple[float, float], actions: np.ndarray) -> np.ndarray:
         z, x = state
         a = np.atleast_2d(actions)
-        return np.column_stack([np.full(len(a), float(z)), np.full(len(a), float(x)), a])
+        return np.column_stack([np.full(len(a), z), np.full(len(a), x), a])
 
     def split_features(self, X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Invert :meth:`featurize` into ``(z, x, actions)``."""
@@ -124,7 +124,7 @@ class ScalarShockVFIEnvironment(Environment):
 
     def reward(self, *, state: tuple[float, float], action: np.ndarray) -> float:
         z, x = state
-        return float(np.ravel(self.flow(z=z, x=x, actions=action))[0])
+        return np.asarray(self.flow(z=z, x=x, actions=action)).item()
 
     def step(
         self,
@@ -135,8 +135,9 @@ class ScalarShockVFIEnvironment(Environment):
     ) -> tuple[float, float]:
         z, x = state
         rng = self.rng if rng is None else rng
-        z_next = float(np.ravel(self.productivity.step(z=np.array([z]), rng=rng))[0])
-        return (z_next, float(np.ravel(self.next_x(z=z, x=x, actions=action))[0]))
+        z_next = np.asarray(self.productivity.step(z=np.array([z]), rng=rng)).item()
+        x_next = np.asarray(self.next_x(z=z, x=x, actions=action)).item()
+        return (z_next, x_next)
 
     @abstractmethod
     def vfi_actions(self, x: float) -> np.ndarray:

@@ -37,7 +37,7 @@ class Menu:
     @property
     def measure(self) -> float:
         r"""Return total Lebesgue measure :math:`L = \sum_j \Delta_j`."""
-        return float(np.sum(self.measures))
+        return np.sum(self.measures)
 
 
 class ActionQuadrature(ABC):
@@ -56,7 +56,7 @@ class MidpointQuadrature(ActionQuadrature):
     """
 
     def __init__(self, *cells: int) -> None:
-        self.cells = tuple(int(c) for c in cells)
+        self.cells = cells
 
     def __repr__(self) -> str:
         return f"MidpointQuadrature({', '.join(map(str, self.cells))})"
@@ -76,7 +76,7 @@ class MidpointQuadrature(ActionQuadrature):
         Returns:
             ``(action_midpoints, measures)`` of shapes ``(N, 1)`` and ``(N,)``.
         """
-        lo, hi = (float(v) for v in env.action_bounds(z=z, x=x))
+        lo, hi = env.action_bounds(z=z, x=x)
         if hi <= lo:
             return np.array([[lo]]), np.array([1.0])
         n = self.cells[0]
@@ -108,7 +108,7 @@ class MidpointQuadrature(ActionQuadrature):
             ``(action_midpoints, measures)`` of shapes ``(N, 2)`` and ``(N,)``.
         """
         n0, n1 = self.cells
-        lo0, hi0 = (float(v) for v in env.primary_action_bounds(z=z, x=x))
+        lo0, hi0 = env.primary_action_bounds(z=z, x=x)
         da0 = (hi0 - lo0) / n0
         g0 = lo0 + da0 * (np.arange(n0) + 0.5)
         lo1, hi1 = env.slice_action_bounds(z=z, x=x, a0=g0, a0_hi=hi0)
@@ -126,7 +126,7 @@ class MidpointQuadrature(ActionQuadrature):
         return action_midpoints, measures
 
     def __call__(self, env: Any, state: tuple[float, float]) -> tuple[np.ndarray, np.ndarray]:
-        z, x = float(state[0]), float(state[1])
+        z, x = state
         return self._one_dim(env, z, x) if len(self.cells) == 1 else self._two_dim(env, z, x)
 
 
@@ -140,14 +140,12 @@ class GridQuadrature(ActionQuadrature):
     """
 
     def __init__(self, n_secondary: int | None = None, *, static: bool = False) -> None:
-        if n_secondary is not None and n_secondary < 1:
-            raise ValueError(f"n_secondary must be >= 1, got {n_secondary}")
-        self.n_secondary = None if n_secondary is None else int(n_secondary)
-        self.static = bool(static)
+        self.n_secondary = n_secondary
+        self.static = static
         self._cache: tuple[Any, ...] | None = None
 
     def __call__(self, env: Any, state: tuple[float, float]) -> tuple[np.ndarray, np.ndarray]:
-        z, x = float(state[0]), float(state[1])
+        z, x = state
         g0 = env.primary_action_grid
         if self.n_secondary is not None:
             sig = (id(g0), len(g0))
@@ -171,10 +169,11 @@ class GridQuadrature(ActionQuadrature):
             A0, A1 = np.meshgrid(g0, g1)
             da0 = (g0[-1] - g0[0]) / max(len(g0) - 1, 1)
             da1 = (g1[-1] - g1[0]) / max(len(g1) - 1, 1)
-            self._cache = (sig, A0.ravel(), A1.ravel(), float(da0 * da1))
+            self._cache = (sig, A0.ravel(), A1.ravel(), da0 * da1)
         _, a0, a1, area = self._cache
         lo, hi = env.secondary_action_bounds(z=z, x=x, a0=a0)
         m = (a1 >= lo) & (a1 <= np.asarray(hi, dtype=float) + 1e-10)
         if not np.any(m):
             return np.array([[g0[0], 0.0]]), np.array([area])
-        return np.column_stack([a0[m], a1[m]]), np.full(int(np.sum(m)), area)
+        a0_m = a0[m]
+        return np.column_stack([a0_m, a1[m]]), np.full(len(a0_m), area)

@@ -68,7 +68,7 @@ class ConsumptionSavingsEnvironment(OneControlEnvironment):
         w_grid = np.linspace(0.0, 20.0, 100) if wealth_grid is None else wealth_grid
         quad = MidpointQuadrature(n_consumption) if quadrature is None else quadrature
         self.p = params
-        self.n_consumption = int(n_consumption)
+        self.n_consumption = n_consumption
         self.utility = params.utility
         self.wealth_transition = params.wealth_transition
         self.borrowing_constraint = params.borrowing_constraint
@@ -82,11 +82,11 @@ class ConsumptionSavingsEnvironment(OneControlEnvironment):
 
     @property
     def discount(self) -> float:
-        return float(self.p.effective_discount)
+        return self.p.effective_discount
 
     @property
     def initial_x(self) -> float:
-        return float(self.p.initial_wealth)
+        return self.p.initial_wealth
 
     @property
     def wealth_grid(self) -> np.ndarray:
@@ -103,8 +103,8 @@ class ConsumptionSavingsEnvironment(OneControlEnvironment):
         return lo, np.maximum(lo, c_max)
 
     def vfi_actions(self, x: float) -> np.ndarray:
-        lo, hi = self.action_bounds(x=float(x))
-        return np.linspace(float(lo), float(hi), self.n_consumption)[:, None]
+        lo, hi = self.action_bounds(x=x)
+        return np.linspace(lo, hi, self.n_consumption)[:, None]
 
     def initial_value(self) -> np.ndarray:
         u = self.utility(np.maximum(self.x_grid, self.p.consumption_floor))

@@ -86,11 +86,11 @@ def simulate_panel(
     death_seed: int = 1,
 ) -> dict[str, np.ndarray]:
     """Simulate ``n_agents`` fixed-policy paths with ``env.death`` replacement at ``x0``."""
-    x_init = float(env.initial_x if x0 is None else x0)
+    x_init = env.initial_x if x0 is None else x0
     rng_z = np.random.default_rng(z_seed)
     rng_d = np.random.default_rng(death_seed)
     Z = np.empty((T, n_agents))
-    Z[0] = env.productivity.initial(n=n_agents, rng=rng_z) if z0 is None else float(z0)
+    Z[0] = env.productivity.initial(n=n_agents, rng=rng_z) if z0 is None else z0
     death = np.array([env.death.draw(n=n_agents, rng=rng_d) for _ in range(T)], dtype=bool)
     X = np.empty((T, n_agents))
     X[0] = x_init
@@ -105,5 +105,5 @@ def simulate_panel(
             nb = death[t + 1]
             if nb.any():
                 X[t + 1, nb] = x_init
-                Z[t + 1, nb] = env.productivity.initial(n=int(nb.sum()), rng=rng_z)
+                Z[t + 1, nb] = env.productivity.initial(n=nb.sum(), rng=rng_z)
     return {"t": np.arange(T), "z": Z, "x": X, "actions": A, "flow": F, "death": death}

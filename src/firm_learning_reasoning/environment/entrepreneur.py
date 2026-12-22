@@ -26,23 +26,22 @@ from .menu import ActionQuadrature, GridQuadrature
 
 
 def _k_star(p: EntrepreneurParameters, z: Number = 1.0) -> Number:
-    z_arr = np.asarray(z, dtype=float)
     user_cost = p.interest_rate + p.depreciation
     alpha = getattr(p.production, "alpha", None)
     if alpha is not None:
-        out = (z_arr * alpha / user_cost) ** (1.0 / (1.0 - alpha))
-        return float(out) if z_arr.ndim == 0 else out
+        return (z * alpha / user_cost) ** (1.0 / (1.0 - alpha))
+    z_arr = np.asarray(z, dtype=float)
     vals = np.array(
         [
             brentq(
-                lambda k, zi=float(zi): p.production.marginal_product(z=zi, k=k) - user_cost,
+                lambda k, zi=zi: p.production.marginal_product(z=zi, k=k) - user_cost,
                 1e-8,
                 1e6,
             )
             for zi in np.atleast_1d(z_arr)
         ]
     )
-    return float(vals[0]) if z_arr.ndim == 0 else vals.reshape(z_arr.shape)
+    return vals.item() if z_arr.ndim == 0 else vals.reshape(z_arr.shape)
 
 
 def _collateral_cap(p: EntrepreneurParameters, kp: Number) -> Number:
@@ -51,7 +50,7 @@ def _collateral_cap(p: EntrepreneurParameters, kp: Number) -> Number:
 
 def _unconstrained_wealth(p: EntrepreneurParameters, z: Number = 1.0) -> Number:
     ks = _k_star(p, z)
-    downpayment = 1.0 - float(np.ravel(_collateral_cap(p, 1.0))[0])
+    downpayment = 1.0 - _collateral_cap(p, 1.0)
     pi = p.production(z=z, k=ks) - (p.interest_rate + p.depreciation) * ks
     return (1.0 + p.interest_rate) * downpayment * ks + pi
 
@@ -112,12 +111,11 @@ class EntrepreneurEnvironment(TwoControlEnvironment):
         seed: int = 42,
     ) -> None:
         params = EntrepreneurParameters() if params is None else params
-        k_max = 1.5 * float(_k_star(params, 1.0)) if k_grid is None else float(np.max(k_grid))
+        k_max = 1.5 * _k_star(params, 1.0) if k_grid is None else np.max(k_grid)
         wg = np.linspace(1e-3, 20.0, 100) if wealth_grid is None else np.asarray(wealth_grid, float)
         kg = np.linspace(1e-3, k_max, 150) if k_grid is None else np.asarray(k_grid, float)
         if b_grid is None:
-            b_cap = float(np.ravel(_collateral_cap(params, kg[-1]))[0])
-            bg = np.linspace(-kg[-1], b_cap, 150)
+            bg = np.linspace(-kg[-1], _collateral_cap(params, kg[-1]), 150)
         else:
             bg = np.asarray(b_grid, float)
         self._vfi_quad = GridQuadrature()
@@ -155,12 +153,12 @@ class EntrepreneurEnvironment(TwoControlEnvironment):
         """Construct an environment with grids scaled to analytic steady-state landmarks."""
         p = EntrepreneurParameters() if params is None else params
         z_nodes, _ = p.productivity.grid()
-        ks = np.array([float(_k_star(p, float(zz))) for zz in z_nodes])
-        wb = np.array([float(_unconstrained_wealth(p, float(zz))) for zz in z_nodes])
-        caps = np.array([float(np.ravel(_collateral_cap(p, k))[0]) for k in ks])
-        k_top, w_top = float(ks.max()), float(wb.max())
+        ks = np.atleast_1d(_k_star(p, z_nodes))
+        wb = np.atleast_1d(_unconstrained_wealth(p, z_nodes))
+        caps = np.atleast_1d(_collateral_cap(p, ks))
+        k_top, w_top = ks.max(), wb.max()
         k_max, w_max = k_headroom * k_top, wealth_headroom * w_top
-        b_min, b_max = -b_headroom * k_top, float(np.ravel(_collateral_cap(p, k_max))[0])
+        b_min, b_max = -b_headroom * k_top, _collateral_cap(p, k_max)
         if step_size is None:
             wg = np.unique(np.r_[np.linspace(1e-3, w_max, n_wealth), wb])
             kg = np.unique(np.r_[np.linspace(1e-3, k_max, n_capital), ks])
@@ -177,11 +175,11 @@ class EntrepreneurEnvironment(TwoControlEnvironment):
 
     @property
     def discount(self) -> float:
-        return float(self.p.effective_discount)
+        return self.p.effective_discount
 
     @property
     def initial_x(self) -> float:
-        return float(self.p.initial_wealth)
+        return self.p.initial_wealth
 
     @property
     def wealth_grid(self) -> np.ndarray:
@@ -198,7 +196,7 @@ class EntrepreneurEnvironment(TwoControlEnvironment):
     @property
     def downpayment(self) -> float:
         r"""Self-financed equity share per unit of capital :math:`1 - \bar{b}(1)`."""
-        return 1.0 - float(np.ravel(self.collateral_cap(1.0))[0])
+        return 1.0 - self.collateral_cap(1.0)
 
     def collateral_cap(self, kp: Number) -> Number:
         """Return maximum next-period debt supported by capital ``kp``."""
@@ -241,8 +239,8 @@ class EntrepreneurEnvironment(TwoControlEnvironment):
     def grids_admit_optimum(self, *, tol: float = 1e-8) -> bool:
         """Assert that analytic steady-state landmarks lie on ``k_grid`` and ``wealth_grid``."""
         for zz in self.z_grid:
-            ks = float(self.k_star(z=float(zz)))
-            wb = float(self.unconstrained_wealth(z=float(zz)))
+            ks = self.k_star(z=zz)
+            wb = self.unconstrained_wealth(z=zz)
             assert np.min(np.abs(self.k_grid - ks)) < tol, f"k*({zz:.3f}) not on k_grid"
             assert np.min(np.abs(self.wealth_grid - wb)) < tol, (
                 f"w_bar({zz:.3f}) not on wealth_grid"
@@ -272,7 +270,7 @@ class EntrepreneurEnvironment(TwoControlEnvironment):
         return lo, np.asarray(self.collateral_cap(a0_arr), dtype=float)
 
     def vfi_actions(self, x: float) -> np.ndarray:
-        return self._vfi_quad(self, (float(self.z_grid[0]), float(x)))[0]
+        return self._vfi_quad(self, (self.z_grid[0], x))[0]
 
     def initial_value(self) -> np.ndarray:
         u = self.utility(np.maximum(self.wealth_grid, 1e-8)) / (1.0 - self.discount)

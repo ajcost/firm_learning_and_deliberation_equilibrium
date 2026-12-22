@@ -28,7 +28,7 @@ class VFIOracle:
     def __init__(self, vfi_agent, env, *, gamma=None):
         self.vfi_agent = vfi_agent
         self.env = env
-        self.gamma = env.discount if gamma is None else float(gamma)
+        self.gamma = env.discount if gamma is None else gamma
 
     def q(self, X) -> np.ndarray:
         r"""True action values at the menu features ``X``, shape ``(N,)``."""
@@ -52,4 +52,4 @@ class VFIOracle:
         W = np.atleast_2d(W)
         noise = np.broadcast_to(np.asarray(noise, float), (W.shape[0],))
         r = W @ self.q(X) + rng.normal(0.0, np.sqrt(noise))
-        return float(r[0]) if single else r
+        return r[0].item() if single else r

@@ -153,11 +153,11 @@ class GPBelief:
         input_dim: int,
         prior_mean_fn: Callable | None = None,
     ):
-        self.gamma = float(gamma)
+        self.gamma = gamma
         self.gp_params = gp_params
         self.kernel = gp_params.kernel
         self.sigma_n_sq = gp_params.sigma_n**2
-        self.input_dim = int(input_dim)
+        self.input_dim = input_dim
         self.prior_mean_fn = (
             prior_mean_fn if prior_mean_fn else (lambda X: np.zeros(np.atleast_2d(X).shape[0]))
         )
@@ -264,7 +264,7 @@ class GPBelief:
         if not return_gain:
             return None
         gain = np.diag(S) / np.diag(C_m)
-        return float(gain[0]) if single_ else gain
+        return gain[0].item() if single_ else gain
 
     def add_observation(self, x_dec, x_out, r, return_gain=False):
         r"""Add an experience (GPTD) observation.

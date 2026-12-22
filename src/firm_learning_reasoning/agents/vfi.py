@@ -39,7 +39,7 @@ class VFIAgent(Agent):
         if action_dim is None:
             action_dim = np.atleast_2d(env.vfi_actions(env.x_grid[0])).shape[1]
         self.V = np.array(env.initial_value(), dtype=float)
-        self.pol = np.zeros((nz, nx, int(action_dim)))
+        self.pol = np.zeros((nz, nx, action_dim))
         self.refiner: PolicyRefiner | None = None
         self._cache: dict[tuple[int, int], tuple[np.ndarray, np.ndarray, np.ndarray]] | None = None
         self._v_interp: list[interp1d] | None = None
@@ -86,8 +86,8 @@ class VFIAgent(Agent):
         for ix, x in enumerate(env.x_grid):
             actions = np.atleast_2d(np.asarray(env.vfi_actions(x), dtype=np.float64))
             for iz, z in enumerate(env.z_grid):
-                flow = np.asarray(env.flow(z=float(z), x=x, actions=actions), dtype=np.float64)
-                xn = np.asarray(env.next_x(z=float(z), x=x, actions=actions), dtype=np.float64)
+                flow = np.asarray(env.flow(z=z, x=x, actions=actions), dtype=np.float64)
+                xn = np.asarray(env.next_x(z=z, x=x, actions=actions), dtype=np.float64)
                 self._cache[(iz, ix)] = (actions, flow, xn)
 
     def _greedy_sweep(self) -> tuple[float, np.ndarray, np.ndarray]:
@@ -104,12 +104,12 @@ class VFIAgent(Agent):
             for ix in range(nx):
                 actions, flow, xn = self._cache[(iz, ix)]
                 vals = flow + disc * np.interp(xn, xg, evz)
-                j = int(np.argmax(vals - 1e-8 * actions[:, 0]))
+                j = np.argmax(vals - 1e-8 * actions[:, 0])
                 Vn[iz, ix] = vals[j]
                 self.pol[iz, ix] = actions[j]
                 flow_star[iz, ix] = flow[j]
                 xn_star[iz, ix] = xn[j]
-        gap = float(np.max(np.abs(Vn - self.V)))
+        gap = np.max(np.abs(Vn - self.V))
         self.V = Vn
         return gap, flow_star, xn_star
 
@@ -123,7 +123,7 @@ class VFIAgent(Agent):
             Vn = np.empty_like(self.V)
             for iz in range(nz):
                 Vn[iz] = flow[iz] + disc * np.interp(xn[iz], xg, EV[iz])
-            gap = float(np.max(np.abs(Vn - self.V)))
+            gap = np.max(np.abs(Vn - self.V))
             self.V = Vn
             if gap < tol:
                 break
@@ -134,19 +134,19 @@ class VFIAgent(Agent):
         flow = np.empty_like(self.V)
         xn = np.empty_like(self.V)
         for iz, z in enumerate(env.z_grid):
-            flow[iz] = env.flow(z=float(z), x=xg, actions=self.pol[iz])
-            xn[iz] = env.next_x(z=float(z), x=xg, actions=self.pol[iz])
+            flow[iz] = env.flow(z=z, x=xg, actions=self.pol[iz])
+            xn[iz] = env.next_x(z=z, x=xg, actions=self.pol[iz])
         self._iterate_policy(flow, xn, max_iter=max_iter, tol=tol)
 
     def _check_grid(self) -> None:
         env = self.env
         top = env.x_grid[-1]
         for iz, z in enumerate(env.z_grid):
-            xn = float(np.ravel(env.next_x(z=float(z), x=top, actions=self.pol[iz, -1:]))[0])
+            xn = np.asarray(env.next_x(z=z, x=top, actions=self.pol[iz, -1:])).item()
             if xn >= top - 1e-9:
                 warnings.warn(
                     f"[VFI] x_grid top ({top:.3g}) is at or below the rest point at "
-                    f"z={float(z):.3g}: widen x_grid."
+                    f"z={z:.3g}: widen x_grid."
                 )
                 return
 
@@ -176,7 +176,7 @@ class VFIAgent(Agent):
     def value(self, *, z: float = 1.0, x: float | None = None) -> float:
         """Return linearly interpolated value :math:`V(z, x)`."""
         x_val = self.env.initial_state(z0=z)[1] if x is None else x
-        return float(np.interp(x_val, self.env.x_grid, self.V[self._z_index(z)]))
+        return np.interp(x_val, self.env.x_grid, self.V[self._z_index(z)])
 
     def fixed_point(self, *, z: float = 1.0) -> float:
         r"""Return state rest point :math:`\bar{x}` solving :math:`x'(\bar{x}) = \bar{x}` at ``z``."""
@@ -185,9 +185,9 @@ class VFIAgent(Agent):
 
         def gap(x: float) -> float:
             action = np.array([self.policy((z, x))])
-            return float(np.ravel(env.next_x(z=z, x=x, actions=action))[0]) - x
+            return np.asarray(env.next_x(z=z, x=x, actions=action)).item() - x
 
-        return float(brentq(gap, xg[0], xg[-1]))
+        return brentq(gap, xg[0], xg[-1])
 
     def action_value(
         self,

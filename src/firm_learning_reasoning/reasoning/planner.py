@@ -69,8 +69,8 @@ class Planner:
     """
 
     def __init__(self, kappa: float, h: float):
-        self.kappa = float(kappa)
-        self.h = float(h)
+        self.kappa = kappa
+        self.h = h
 
     @staticmethod
     def softmax(q, delta, areas):
@@ -106,8 +106,8 @@ class Planner:
             float: Entropy in nats.
         """
         p, a = np.ravel(probs), np.ravel(areas)
-        return float(
-            -np.sum(p * np.log(np.maximum(p, 1e-300))) + np.sum(p * np.log(np.maximum(a, 1e-300)))
+        return -np.sum(p * np.log(np.maximum(p, 1e-300))) + np.sum(
+            p * np.log(np.maximum(a, 1e-300))
         )
 
     @staticmethod
@@ -143,7 +143,7 @@ class Planner:
             float: :math:`V`, equal to the sum of the :meth:`spectrum`.
         """
         a = np.ravel(areas)
-        return float(a @ np.diag(Sigma) - (a @ Sigma @ a) / a.sum())
+        return a @ np.diag(Sigma) - (a @ Sigma @ a) / a.sum()
 
     @staticmethod
     def spectrum(Sigma, areas, *, eigen_tolerance=1e-12, return_vectors=False, top=None):
@@ -205,7 +205,7 @@ class Planner:
         Returns:
             float: The floor in nats; :math:`-\infty` when it cannot bind.
         """
-        V = float(np.sum(eigenvalues))
+        V = np.sum(eigenvalues)
         return np.log(self.h * V) if (V > 0 and self.h > 0) else -np.inf
 
     def theta(self, delta, lam):
@@ -222,11 +222,11 @@ class Planner:
         """
         lam = np.ravel(lam)
         n = lam.size
-        if float(delta) <= 0.0:
+        if delta <= 0.0:
             return np.inf
         if self.kappa <= 0.0:  # no reasoning technology: delta/kappa = inf
             return None
-        r = float(delta) / self.kappa
+        r = delta / self.kappa
         if n == 0 or r >= n:
             return None
         k = np.arange(n)
@@ -235,8 +235,8 @@ class Planner:
         th = tail / np.where(room > 0.0, room, 1.0)  # theta = S_k / (delta/kappa - k)
         upper = np.concatenate([[np.inf], lam[:-1]])
         ok = (room > 0.0) & (lam <= th) & (th < upper)
-        j = int(np.argmax(ok))
-        return float(th[j]) if ok[j] else None
+        j = np.argmax(ok)
+        return th[j] if ok[j] else None
 
     def entropy_policy(self, q, floor, areas):
         r"""Temperature that puts the choice entropy exactly on a floor.
@@ -259,9 +259,9 @@ class Planner:
                 "entropy_policy takes a scalar entropy floor in nats, not a per-action std"
                 "vector. Use: planner.entropy_policy(mu, planner.floor(lam), areas)."
             )
-        floor = float(floor)
+        floor = floor.item()
         a = np.ravel(areas)
-        L = float(a.sum())
+        L = a.sum()
         if not np.isfinite(floor) or floor <= self.entropy(self.greedy(q, a), a):
             return self.greedy(q, a), 0.0
         if floor >= np.log(L) - 1e-12:
@@ -279,7 +279,7 @@ class Planner:
         while f(hi) <= 0.0 and k < 40:
             hi *= 10.0
             k += 1
-        delta = float(brentq(f, lo, hi, maxiter=300))
+        delta = brentq(f, lo, hi, maxiter=300)
         return self.softmax(q, delta, a), delta
 
     def solve(self, q, Sigma, areas):
@@ -325,7 +325,7 @@ class Planner:
             th = self.theta(d, lam)
             if th is None:
                 return np.inf
-            V_post = float(np.minimum(lam, th).sum())
+            V_post = np.minimum(lam, th).sum()
             if V_post <= 0.0:
                 return np.inf
             return self.entropy(self.softmax(q, d, a), a) - np.log(self.h * V_post)
@@ -341,16 +341,16 @@ class Planner:
                     "[entropy] no interior root below the water-filling corner; returning uniform."
                 )
                 return Decision(probs=a / a.sum(), plan=Plan(delta=np.inf, theta=np.inf))
-        delta = float(brentq(f, lo, hi, maxiter=300))
+        delta = brentq(f, lo, hi, maxiter=300)
         th = self.theta(delta, lam)
-        n_active = 0 if th is None else int(np.count_nonzero(lam > th))
+        n_active = 0 if th is None else np.count_nonzero(lam > th)
         signals = ()
         if n_active:
             lam_top, psi_top = self.spectrum(Sigma, a, top=n_active)
             signals = self._signals(lam_top, psi_top, th, a)
         return Decision(
             probs=self.softmax(q, delta, a),
-            plan=Plan(delta=delta, theta=np.inf if th is None else float(th), signals=signals),
+            plan=Plan(delta=delta, theta=np.inf if th is None else th, signals=signals),
         )
 
     @staticmethod
@@ -377,5 +377,5 @@ class Planner:
         active = np.flatnonzero(lam > theta)
         # sigma^2 = lam theta / (lam - theta) cuts the posterior eigenvalue down to theta
         return tuple(
-            Signal(w=rw * psi[:, i], noise=float(lam[i] * theta / (lam[i] - theta))) for i in active
+            Signal(w=rw * psi[:, i], noise=lam[i] * theta / (lam[i] - theta)) for i in active
         )

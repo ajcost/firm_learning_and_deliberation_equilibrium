@@ -81,11 +81,11 @@ class InvestmentEnvironment(TwoControlEnvironment):
 
     @property
     def discount(self) -> float:
-        return float(self.p.effective_discount)
+        return self.p.effective_discount
 
     @property
     def initial_x(self) -> float:
-        return float(self.p.initial_capital)
+        return self.p.initial_capital
 
     @property
     def k_grid(self) -> np.ndarray:
@@ -143,15 +143,15 @@ class InvestmentEnvironment(TwoControlEnvironment):
         )
 
     def vfi_actions(self, x: float) -> np.ndarray:
-        return self._vfi_quad(self, (float(self.z_grid[0]), float(x)))[0]
+        return self._vfi_quad(self, (self.z_grid[0], x))[0]
 
     def featurize(self, *, state: tuple[float, float], actions: np.ndarray) -> np.ndarray:
         r"""Map ``(z, k)`` and ``(k', b')`` to features ``(z, k, i, b')`` with :math:`i = k' - (1 - \delta) k`."""
         z, k = state
         a = np.atleast_2d(actions)
         n = len(a)
-        i = a[:, 0] - (1.0 - self.p.depreciation) * float(k)
-        return np.column_stack([np.full(n, float(z)), np.full(n, float(k)), i, a[:, 1]])
+        i = a[:, 0] - (1.0 - self.p.depreciation) * k
+        return np.column_stack([np.full(n, z), np.full(n, k), i, a[:, 1]])
 
     def split_features(self, X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
         X = np.atleast_2d(X)

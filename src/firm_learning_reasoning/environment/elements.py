@@ -38,10 +38,6 @@ class CRRA(Utility):
 
     gamma: float = 1.0
 
-    def __post_init__(self) -> None:
-        if self.gamma <= 0.0:
-            raise ValueError(f"gamma must be > 0, got {self.gamma}")
-
     def __call__(self, c: Number) -> Number:
         c_safe = np.maximum(c, 1e-12)
         return (
@@ -75,10 +71,6 @@ class CapitalCobbDouglas(Production):
     r"""Decreasing-returns Cobb-Douglas technology :math:`z k^{\alpha}`, :math:`\alpha \in (0, 1)`."""
 
     alpha: float = 0.33
-
-    def __post_init__(self) -> None:
-        if not 0.0 < self.alpha < 1.0:
-            raise ValueError(f"alpha must be in (0, 1), got {self.alpha}")
 
     def output(self, *, z: Number, k: Number) -> Number:
         return z * np.maximum(k, 1e-12) ** self.alpha
@@ -237,10 +229,6 @@ class ConstantHazard(DeathProcess):
 
     rho_death: float
 
-    def __post_init__(self) -> None:
-        if not 0.0 <= self.rho_death < 1.0:
-            raise ValueError(f"rho_death must be in [0, 1), got {self.rho_death}")
-
     def draw(self, *, n: int, rng: np.random.Generator) -> np.ndarray:
         return rng.uniform(0.0, 1.0, size=n) < self.rho_death
 
@@ -271,12 +259,8 @@ class ResaleCollateral(CollateralConstraint):
     pledgeability: float = 1.0
     resale_price: float = 0.95
 
-    def __post_init__(self) -> None:
-        if self.pledgeability < 0.0 or self.resale_price < 0.0:
-            raise ValueError("pledgeability and resale_price must be >= 0")
-
     def max_debt(self, *, kp: Number, R: float, depreciation: float = 0.0) -> Number:
-        return self.pledgeability * self.resale_price * np.asarray(kp, dtype=float)
+        return self.pledgeability * self.resale_price * kp
 
 
 @dataclass(frozen=True)
@@ -285,12 +269,8 @@ class DiscountedCollateral(CollateralConstraint):
 
     pledgeability: float = 0.95
 
-    def __post_init__(self) -> None:
-        if self.pledgeability < 0.0:
-            raise ValueError(f"pledgeability must be >= 0, got {self.pledgeability}")
-
     def max_debt(self, *, kp: Number, R: float, depreciation: float = 0.0) -> Number:
-        return self.pledgeability * (1.0 - depreciation) * np.asarray(kp, dtype=float) / (1.0 + R)
+        return self.pledgeability * (1.0 - depreciation) * kp / (1.0 + R)
 
 
 class WealthTransition(ABC):
@@ -346,10 +326,6 @@ class BorrowingLimit(BorrowingConstraint):
     r"""Ad-hoc debt limit :math:`c \le w + \bar{b}` with :math:`\bar{b} \ge 0`."""
 
     max_debt: float
-
-    def __post_init__(self) -> None:
-        if self.max_debt < 0.0:
-            raise ValueError(f"max_debt must be >= 0, got {self.max_debt}")
 
     def max_consumption(self, *, w: Number, R: float, z: Number = 1.0) -> Number:
         return w + self.max_debt

@@ -74,9 +74,9 @@ class ExperienceReasoningAgent(Agent):
         x_dec = env.featurize(state=state, actions=np.atleast_2d(action))
         y = env.gp_target(state=state, action=action, reward=reward)
         nxt = env.menu(state_next)
-        c_tilde = nxt.actions[int(np.argmax(self.belief.predict(nxt.points)))]
+        c_tilde = nxt.actions[np.argmax(self.belief.predict(nxt.points))]
         x_out = env.featurize(state=state_next, actions=np.atleast_2d(c_tilde))
-        self.belief.add_observation(x_dec, x_out, float(np.ravel(y)[0]))
+        self.belief.add_observation(x_dec, x_out, np.asarray(y).item())
 
     def policy(self, state: Any) -> np.ndarray:
         """Sample one action of shape ``(action_dim,)`` from :meth:`act`."""
@@ -90,7 +90,7 @@ class ExperienceReasoningAgent(Agent):
         """Return the posterior-mean argmax action of shape ``(action_dim,)`` at ``state``."""
         menu = self.env.menu(state)
         return np.asarray(
-            menu.actions[int(np.argmax(self.belief.predict(menu.points)))],
+            menu.actions[np.argmax(self.belief.predict(menu.points))],
             dtype=float,
         )
 
@@ -102,6 +102,6 @@ class ExperienceReasoningAgent(Agent):
     def fixed_point(self, *, z: float = 1.0) -> float:
         """Return the ``x_grid`` node minimizing :math:`|x'(x) - x|` under :meth:`expected`."""
         xg = self.env.x_grid
-        actions = np.array([self.expected((float(z), float(x))) for x in xg])
-        xn = np.ravel(self.env.next_x(z=float(z), x=xg, actions=actions))
-        return float(xg[int(np.argmin(np.abs(xn - xg)))])
+        actions = np.array([self.expected((z, x)) for x in xg])
+        xn = np.ravel(self.env.next_x(z=z, x=xg, actions=actions))
+        return xg[np.argmin(np.abs(xn - xg))]

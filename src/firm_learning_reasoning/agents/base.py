@@ -28,9 +28,9 @@ class Agent(ABC):
         z_arr = np.atleast_1d(np.asarray(z, dtype=float))
         x_arr = np.atleast_1d(np.asarray(x, dtype=float))
         return np.asarray(
-            [self.policy((float(zi), float(xi))) for zi, xi in zip(z_arr, x_arr)],
+            [self.policy((zi, xi)) for zi, xi in zip(z_arr, x_arr)],
             dtype=float,
         )
 
     def _z_index(self, z: float) -> int:
-        return int(np.argmin(np.abs(self.env.z_grid - z)))
+        return np.argmin(np.abs(self.env.z_grid - z))
