@@ -1,12 +1,11 @@
 import sys
 from pathlib import Path
 
-# The docs CI installs only docs/requirements.txt, not the package, so autodoc imports
-# `firm_learning_reasoning` from src/ directly. parents[2] is the repo root.
+# Add src directory to sys.path for autodoc to find the package.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-project = "Experience and Reasoning"
-copyright = "2026, Adam Costarino"
+project = "Firm Experience and Reasoning"
+copyright = "2027, Adam Costarino, Cosmin Ilut, Rosen Valchev, Andrea Lanteri"
 author = "Adam Costarino"
 
 extensions = [
@@ -15,16 +14,13 @@ extensions = [
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
     "sphinx.ext.githubpages",
-    # the docstrings carry real mathematics, so render it
     "sphinx.ext.mathjax",
 ]
 
 autosummary_generate = True
-
-# The docstrings carry the maths, so keep them in source order rather than alphabetising:
-# a class reads the way it was written.
 autodoc_member_order = "bysource"
 autodoc_typehints = "description"
+
 autodoc_default_options = {
     "private-members": True,
     "exclude-members": (
@@ -32,9 +28,6 @@ autodoc_default_options = {
     ),
 }
 
-# Nothing here is installed, so the scientific stack is mocked rather than pulled into the
-# docs build: autodoc only needs to import the modules to read their docstrings, and these
-# are the third-party packages the library imports.
 autodoc_mock_imports = [
     "numpy",
     "scipy",
@@ -45,10 +38,7 @@ autodoc_mock_imports = [
     "cycler",
 ]
 
-# Both live in docs/, one level up from this file; Sphinx resolves them relative to the
-# config directory, so they need the "../" rather than an absolute path.
 templates_path = ["../_templates"]
-
 html_theme = "furo"
 html_static_path = ["../_static"]
 
@@ -119,11 +109,14 @@ _NEON = {
     "color-table-border": "#2a2733",
     "color-problematic": "#d9707f",
 }
+
 html_theme_options = {"light_css_variables": _NEON, "dark_css_variables": _NEON}
+
 html_css_files = [
     "https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,400;0,700;0,900;1,400"
     "&family=Roboto+Mono:wght@400;500&display=swap",
     "julia_neon.css",
 ]
+
 pygments_style = "nord"
 pygments_dark_style = "nord"

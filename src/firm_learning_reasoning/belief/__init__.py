@@ -2,7 +2,7 @@
 
 from .gp import GPBelief, GPBeliefParameters
 from .kernels import Kernel, LaplacianKernel, RBFKernel
-from .priors import PriorMean, VFIPrior, ZeroPrior, make_vfi_prior
+from .priors import PriorMean, VFIPrior, ZeroPrior
 
 __all__ = [
     "GPBelief",
@@ -13,5 +13,4 @@ __all__ = [
     "RBFKernel",
     "VFIPrior",
     "ZeroPrior",
-    "make_vfi_prior",
 ]

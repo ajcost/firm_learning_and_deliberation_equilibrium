@@ -14,6 +14,10 @@
   display: none;
 }
 
+html {
+  font-size: 90%;
+}
+
 ::selection {
   background: var(--neon-pink);
   color: #100f14;
