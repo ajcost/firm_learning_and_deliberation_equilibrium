@@ -7,7 +7,8 @@ The world the agent lives in: what it may choose, what that pays, and where it l
    :maxdepth: 1
 
    base
+   elements
+   menu
+   consumption_savings
    investment
    entrepreneur
-   menu
-   elements

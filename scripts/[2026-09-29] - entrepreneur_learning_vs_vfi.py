@@ -11,6 +11,7 @@ Figures:
 Run: ``python "scripts/[2026-09-29] - entrepreneur_learning_vs_vfi.py"``
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 import matplotlib
@@ -25,15 +26,15 @@ from scipy.stats import gaussian_kde
 from firm_learning_reasoning.agents import ExperienceReasoningAgent, VFIAgent
 from firm_learning_reasoning.belief import GPBelief, GPBeliefParameters, RBFKernel, make_vfi_prior
 from firm_learning_reasoning.driver import run_episode
-from firm_learning_reasoning.environment.elements import (
+from firm_learning_reasoning.environment import (
     CRRA,
     CapitalCobbDouglas,
     ConstantHazard,
-    PermanentProductivity,
-)
-from firm_learning_reasoning.environment.entrepreneur import (
+    DiscountedCollateral,
     EntrepreneurEnvironment,
     EntrepreneurParameters,
+    MidpointQuadrature,
+    PermanentProductivity,
 )
 from firm_learning_reasoning.reasoning import Planner
 from visualization.entrepreneur import ECON, apply_style, landmarks, save_fig
@@ -53,23 +54,23 @@ def fig_path(name):
 def build_env():
     """Three permanent types, CRRA(2), with disc*(1+R) = PRODUCT."""
     p = EntrepreneurParameters(
-        n_capital=400,
-        n_debt=400,
-        n_wealth=200,
         discount_factor=1.0,
-        pledgeability=0.5,
         initial_wealth=5.0,
         utility=CRRA(2.0),
         production=CapitalCobbDouglas(0.6),
+        collateral=DiscountedCollateral(0.5),
         productivity=PermanentProductivity([0.79, 1.00, 1.26], probs=[1 / 3, 1 / 3, 1 / 3]),
         death=ConstantHazard(0.05),
+    ).with_knife_edge_interest_rate()
+    p = replace(p, discount_factor=PRODUCT)
+    return EntrepreneurEnvironment.calibrated(
+        p,
+        n_capital=400,
+        n_debt=400,
+        n_wealth=200,
+        step_size=0.2,
+        quadrature=MidpointQuadrature(35, 30),
     )
-    p.set_interest_rate_knife_edge()
-    p.discount_factor = PRODUCT
-    env = EntrepreneurEnvironment(p)
-    env.setup_grids(calibrate=True)
-    env.reset_grids(step_size=0.2, ignore_b_grid=True)
-    return env
 
 
 def make_agent(env, vfi, prior_iz, *, seed=7):
@@ -77,7 +78,7 @@ def make_agent(env, vfi, prior_iz, *, seed=7):
     gp = GPBelief(
         env.p.effective_discount,
         GPBeliefParameters(kernel=RBFKernel(5.0, [0.5, 34, 40, 120]), sigma_n=0.025),
-        input_dim=4,
+        input_dim=env.feature_dim,
         prior_mean_fn=make_vfi_prior(vfi, prior_z_index=prior_iz),
     )
     return ExperienceReasoningAgent(env, gp, Planner(kappa=KAPPA, h=H), oracle=None, seed=seed)
@@ -111,8 +112,8 @@ def plot_learned_vs_vfi(env, vfi, agent, z):
     Wg = np.linspace(2.0, min(env.wealth_grid[-1], 1.35 * wb), 220)
     kp_g, bp_g, _, sd_g = belief_curves(env, agent, z, Wg)
     kp_e = np.array([agent.expected((z, float(w)))[0] for w in Wg])
-    kp_v = np.interp(Wg, env.wealth_grid, vfi.kp_pol[iz])
-    bp_v = np.interp(Wg, env.wealth_grid, vfi.bp_pol[iz])
+    kp_v = np.interp(Wg, env.wealth_grid, vfi.pol[iz, :, 0])
+    bp_v = np.interp(Wg, env.wealth_grid, vfi.pol[iz, :, 1])
     wn_g = env.next_wealth(kp=kp_g, bp=bp_g, z=z)
     wn_v = env.next_wealth(kp=kp_v, bp=bp_v, z=z)
     mp = env.production.marginal_product
@@ -263,7 +264,6 @@ def main():
     apply_style(latex=False, base_size=10)
     env = build_env()
     vfi = VFIAgent(env).fit()
-    env.set_adaptive_menu(True)
 
     agent = train_agent(env, make_agent(env, vfi, prior_iz=1), z_live=1.0)
     mae = plot_learned_vs_vfi(env, vfi, agent, z=1.0)

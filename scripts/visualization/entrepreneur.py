@@ -101,7 +101,7 @@ def plot_phase_diagrams(
     Z, KS, WB = landmarks(env)
     W = env.wealth_grid
     Wd = np.linspace(W[0], W[-1], 2000)
-    slope = (1 + p.interest_rate) / (p.pledgeability * (1 - p.depreciation))
+    slope = 1.0 / float(np.ravel(env.collateral_cap(1.0))[0])
 
     def smooth_below(y, wb, med=5, s_frac=0.02, k=3):
         y = medfilt(np.asarray(y, float), med)
@@ -115,8 +115,8 @@ def plot_phase_diagrams(
 
     def curves(iz):
         z, ks, wb = Z[iz], KS[iz], WB[iz]
-        kp = vfi.kp_pol[iz].copy()
-        bp = vfi.bp_pol[iz].copy()
+        kp = vfi.pol[iz, :, 0].copy()
+        bp = vfi.pol[iz, :, 1].copy()
         if smooth:
             kp = np.minimum(smooth_below(kp, wb), ks)  # constrained branch only
             bp = smooth_below(bp, wb)
@@ -251,7 +251,7 @@ def plot_phase_diagrams(
 def plot_wealth_hist_lorenz(pop, env, *, burn=300, path="wealth_hist_lorenz.pdf"):
     r"""Overlaid per-type wealth densities (alpha=0.3 + step outline) and wealth Lorenz."""
     Z, KS, WB = landmarks(env)
-    om = pop["wealth"][burn:].ravel()
+    om = pop["x"][burn:].ravel()
     zz = pop["z"][burn:].ravel()
 
     fig, ax = plt.subplots(1, 2, figsize=(13, 5))

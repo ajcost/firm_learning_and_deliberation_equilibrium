@@ -158,3 +158,9 @@ notes/
 document/
 writing_sample/
 writing_sample_10pg/
+
+# =========================
+# Agent Customizations
+# =========================
+.agents/
+GEMINI.md

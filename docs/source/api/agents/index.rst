@@ -2,11 +2,12 @@ Agents
 ======
 
 The learner and the benchmark it is measured against. This layer composes ``belief``,
-``reasoning`` and ``environment``.
+``reasoning``, and ``environment``.
 
 .. toctree::
    :maxdepth: 1
 
    base
-   experience_reasoning_agent
    vfi
+   refinement
+   experience_reasoning_agent

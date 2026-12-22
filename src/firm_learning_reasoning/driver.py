@@ -1,40 +1,37 @@
-r"""The period loop: act, draw, pay, step, file.
+r"""Period simulation loops: online learning episodes and fixed-policy Markov cross-sections.
 
-This is the only place the four layers meet in sequence. Everything it does is deliberately
-visible — the agent is never asked to advance the world, and the environment is never asked
-what the agent believes:
+This is the only module where agents and environments meet in sequence. The agent never
+advances the environment, and the environment never queries the agent's belief:
 
 .. code-block:: text
 
-    menu, decision = agent.act(state)      # price the menu, buy what the plan asks for
-    action     = draw from decision.probs  # the driver owns the choice randomness
-    reward     = env.reward(state, action)
-    state_next = env.step(state, action)   # the environment owns the transition
+    menu, decision = agent.act(state)
+    action     = draw from decision.probs
+    reward     = env.reward(state=state, action=action)
+    state_next = env.step(state=state, action=action, rng=rng)
     agent.observe(state, action, reward, state_next)
 """
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 
 
-def run_episode(env, agent, T, rng, *, state=None):
-    r"""Run one learning episode of ``T`` periods and return its path.
-
-    Args:
-        env (EntrepreneurEnvironment): The world.
-        agent (ExperienceReasoningAgent): Learner; its belief is updated in place.
-        T (int): Number of periods.
-        rng (np.random.Generator): Drives the choice draw and the productivity transition.
-        state (tuple, optional): Starting ``(z, wealth)``; defaults to ``env.initial_state()``.
-
-    Returns:
-        dict: ``t``, ``z``, ``wealth``, ``kp``, ``bp``, ``reward``, ``delta``, ``n_signals``,
-        each of length ``T``.
-    """
-    state = env.initial_state() if state is None else state
-    z = np.empty(T)
-    wealth = np.empty(T)
-    kp = np.empty(T)
-    bp = np.empty(T)
+def run_episode(
+    env: Any,
+    agent: Any,
+    T: int,
+    rng: np.random.Generator,
+    *,
+    state: Any = None,
+) -> dict[str, np.ndarray]:
+    """Run one learning episode of ``T`` periods and return the recorded trajectory."""
+    state = env.initial_state(rng=rng) if state is None else state
+    states = []
+    actions = []
     reward = np.empty(T)
     delta = np.empty(T)
     n_signals = np.empty(T, dtype=int)
@@ -44,45 +41,69 @@ def run_episode(env, agent, T, rng, *, state=None):
         r = env.reward(state=state, action=action)
         state_next = env.step(state=state, action=action, rng=rng)
         agent.observe(state, action, r, state_next)
-        z[t], wealth[t] = state
-        kp[t], bp[t] = action
+        states.append(state)
+        actions.append(action)
         reward[t] = r
         delta[t] = decision.plan.delta
         n_signals[t] = len(decision.plan.signals)
         state = state_next
     return {
         "t": np.arange(T),
-        "z": z,
-        "wealth": wealth,
-        "kp": kp,
-        "bp": bp,
+        "states": np.asarray(states),
+        "actions": np.asarray(actions, dtype=float),
         "reward": reward,
         "delta": delta,
         "n_signals": n_signals,
     }
 
 
-def run_panel(env, agents, T, rng, *, states=None):
-    r"""Run one episode per agent and stack the paths into a cross section.
-
-    The agents are independent learners: each carries its own belief, so the panel is a
-    population of separate histories rather than one agent seen many times.
-
-    Args:
-        env (EntrepreneurEnvironment): The world.
-        agents (list): Learners, one episode each.
-        T (int): Number of periods.
-        rng (np.random.Generator): Drives every agent's choices and transitions.
-        states (list, optional): Per-agent starting ``(z, wealth)``; defaults to
-            ``env.initial_state()`` for all.
-
-    Returns:
-        dict: ``t`` ``(T,)`` plus ``z``, ``wealth``, ``kp``, ``bp``, ``reward``, ``delta``,
-        ``n_signals``, each ``(T, n_agents)``.
-    """
-    states = [None] * len(agents) if states is None else states
-    paths = [run_episode(env, a, T, rng, state=s) for a, s in zip(agents, states)]
-    out = {"t": np.arange(T)}
-    for key in ("z", "wealth", "kp", "bp", "reward", "delta", "n_signals"):
-        out[key] = np.column_stack([p[key] for p in paths])
+def run_panel(
+    env: Any,
+    agents: Sequence[Any],
+    T: int,
+    rng: np.random.Generator,
+    *,
+    states: Sequence[Any] | None = None,
+) -> dict[str, np.ndarray]:
+    """Run one learning episode per agent and stack trajectories along axis 1."""
+    init_states = [None] * len(agents) if states is None else states
+    paths = [run_episode(env, a, T, rng, state=s) for a, s in zip(agents, init_states)]
+    out: dict[str, np.ndarray] = {"t": np.arange(T)}
+    for key in ("states", "actions", "reward", "delta", "n_signals"):
+        out[key] = np.stack([p[key] for p in paths], axis=1)
     return out
+
+
+def simulate_panel(
+    env: Any,
+    agent: Any,
+    *,
+    n_agents: int = 1,
+    T: int = 80,
+    z0: float | None = None,
+    x0: float | None = None,
+    z_seed: int = 0,
+    death_seed: int = 1,
+) -> dict[str, np.ndarray]:
+    """Simulate ``n_agents`` fixed-policy paths with ``env.death`` replacement at ``x0``."""
+    x_init = float(env.initial_x if x0 is None else x0)
+    rng_z = np.random.default_rng(z_seed)
+    rng_d = np.random.default_rng(death_seed)
+    Z = np.empty((T, n_agents))
+    Z[0] = env.productivity.initial(n=n_agents, rng=rng_z) if z0 is None else float(z0)
+    death = np.array([env.death.draw(n=n_agents, rng=rng_d) for _ in range(T)], dtype=bool)
+    X = np.empty((T, n_agents))
+    X[0] = x_init
+    A = np.empty((T, n_agents, env.action_dim))
+    F = np.empty((T, n_agents))
+    for t in range(T):
+        A[t] = agent.policy_vec(z=Z[t], x=X[t])
+        F[t] = np.ravel(env.flow(z=Z[t], x=X[t], actions=A[t]))
+        if t < T - 1:
+            X[t + 1] = np.ravel(env.next_x(z=Z[t], x=X[t], actions=A[t]))
+            Z[t + 1] = env.productivity.step(z=Z[t], rng=rng_z)
+            nb = death[t + 1]
+            if nb.any():
+                X[t + 1, nb] = x_init
+                Z[t + 1, nb] = env.productivity.initial(n=int(nb.sum()), rng=rng_z)
+    return {"t": np.arange(T), "z": Z, "x": X, "actions": A, "flow": F, "death": death}

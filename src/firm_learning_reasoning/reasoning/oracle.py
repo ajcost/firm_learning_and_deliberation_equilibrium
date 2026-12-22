@@ -28,7 +28,7 @@ class VFIOracle:
     def __init__(self, vfi_agent, env, *, gamma=None):
         self.vfi_agent = vfi_agent
         self.env = env
-        self.gamma = env.p.effective_discount if gamma is None else float(gamma)
+        self.gamma = env.discount if gamma is None else float(gamma)
 
     def q(self, X) -> np.ndarray:
         r"""True action values at the menu features ``X``, shape ``(N,)``."""

@@ -8,6 +8,7 @@ Figures:
 Run: ``python "scripts/[2026-07-30] - entrepreneur_vfi_benchmark.py"``
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 import matplotlib
@@ -15,15 +16,15 @@ import matplotlib
 matplotlib.use("Agg")
 
 from firm_learning_reasoning.agents import VFIAgent
-from firm_learning_reasoning.environment.elements import (
+from firm_learning_reasoning.driver import simulate_panel
+from firm_learning_reasoning.environment import (
     CRRA,
     CapitalCobbDouglas,
     ConstantHazard,
-    PermanentProductivity,
-)
-from firm_learning_reasoning.environment.entrepreneur import (
+    DiscountedCollateral,
     EntrepreneurEnvironment,
     EntrepreneurParameters,
+    PermanentProductivity,
 )
 from visualization.entrepreneur import (
     apply_style,
@@ -43,23 +44,18 @@ def fig_path(name):
 def build_env():
     """Three permanent types, CRRA(2), with disc*(1+R) = PRODUCT."""
     p = EntrepreneurParameters(
-        n_capital=400,
-        n_debt=400,
-        n_wealth=200,
         discount_factor=1.0,
-        pledgeability=0.5,
         initial_wealth=5.0,
         utility=CRRA(2.0),
         production=CapitalCobbDouglas(0.6),
+        collateral=DiscountedCollateral(0.5),
         productivity=PermanentProductivity([0.79, 1.00, 1.26], probs=[1 / 3, 1 / 3, 1 / 3]),
         death=ConstantHazard(0.05),
+    ).with_knife_edge_interest_rate()
+    p = replace(p, discount_factor=PRODUCT)
+    return EntrepreneurEnvironment.calibrated(
+        p, n_capital=400, n_debt=400, n_wealth=200, step_size=0.2
     )
-    p.set_interest_rate_knife_edge()
-    p.discount_factor = PRODUCT
-    env = EntrepreneurEnvironment(p)
-    env.setup_grids(calibrate=True)
-    env.reset_grids(step_size=0.2, ignore_b_grid=True)
-    return env
 
 
 def main():
@@ -69,8 +65,8 @@ def main():
     vfi = VFIAgent(env).fit()
 
     _, rest_points = plot_phase_diagrams(vfi, path=fig_path("phase_diagrams"))
-    pop = vfi.simulate_panel(
-        n_agents=5_000, T=1_000, initial_wealth=env.p.initial_wealth, z_seed=0, death_seed=1
+    pop = simulate_panel(
+        env, vfi, n_agents=5_000, T=1_000, x0=env.p.initial_wealth, z_seed=0, death_seed=1
     )
     _, gini = plot_wealth_hist_lorenz(pop, env, burn=300, path=fig_path("wealth_distribution_lorenz"))
     print(f"rest points: {rest_points}  gini: {gini:.3f}")

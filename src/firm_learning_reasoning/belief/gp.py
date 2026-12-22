@@ -120,7 +120,7 @@ import numpy as np
 from .kernels import Kernel
 
 
-@dataclass
+@dataclass(frozen=True)
 class GPBeliefParameters:
     kernel: Kernel
     sigma_n: float = 0.01
