@@ -25,6 +25,12 @@ autosummary_generate = True
 # a class reads the way it was written.
 autodoc_member_order = "bysource"
 autodoc_typehints = "description"
+autodoc_default_options = {
+    "private-members": True,
+    "exclude-members": (
+        "_abc_impl,_is_protocol,_is_runtime_protocol,_protocol_attrs,_non_callable_proto_members"
+    ),
+}
 
 # Nothing here is installed, so the scientific stack is mocked rather than pulled into the
 # docs build: autodoc only needs to import the modules to read their docstrings, and these
