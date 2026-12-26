@@ -31,7 +31,7 @@ class Environment(ABC):
 
     @abstractmethod
     def initial_state(self, *, rng: np.random.Generator | None = None) -> Any:
-        """Return an initial state for an episode."""
+        """Return an initial state for an episode; pass ``rng`` for reproducible draws."""
 
     @abstractmethod
     def action_quadrature(self, state: Any) -> tuple[np.ndarray, np.ndarray]:
@@ -59,7 +59,10 @@ class Environment(ABC):
     def step(
         self, *, state: Any, action: np.ndarray, rng: np.random.Generator | None = None
     ) -> Any:
-        """Advance the environment one period and return the next state."""
+        """Advance the environment one period and return the next state.
+
+        Pass ``rng`` for reproducible transitions; defaults to the environment's seeded generator.
+        """
 
     def gp_target(self, *, state: Any, action: np.ndarray, reward: float) -> float:
         """Return the TD observation target passed to the GP; defaults to ``reward``."""

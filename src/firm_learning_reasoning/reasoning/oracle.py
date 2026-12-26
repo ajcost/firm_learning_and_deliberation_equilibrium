@@ -15,8 +15,8 @@ class Oracle(Protocol):
         Args:
             X (np.ndarray): Menu features, shape ``(N, d)``.
             W (np.ndarray): Query or contrast weights, shape ``(m, N)``, or one :math:`\mathbf{w}`, shape ``(N,)``.
-            noise (float or np.ndarray): Variances :math:`\sigma_i^2` the plan priced, shape ``(m,)`` or scalar.
-            rng (np.random.Generator): Source of the answer noise.
+            noise (float or np.ndarray): Variances :math:`\sigma_i^2`, shape ``(m,)`` or scalar.
+            rng (np.random.Generator): Random number generator for reproducible answer noise draws.
 
         Returns:
             float or np.ndarray: The realised answers, shape ``(m,)``. A float if ``W`` is one vector.
@@ -35,14 +35,14 @@ class VFIOracle:
         return np.ravel(self.vfi_agent.action_value(X, gamma=self.gamma))
 
     def query(self, X, W, noise, rng) -> float | np.ndarray:
-        r"""Project the true :math:`Q^*` on each row of ``W`` and add the priced answer noise.
+        r"""Project the true :math:`Q^*` on each row of ``W`` and add answer noise.
 
         Args:
             X (np.ndarray): Menu features, shape ``(N, d)``.
             W (np.ndarray): Contrast weights, shape ``(m, N)``, or one :math:`\mathbf{w}`, shape ``(N,)``.
             noise (float or np.ndarray): Answer variances :math:`\sigma_i^2`, shape ``(m,)`` or
-                scalar; ``0`` answers exactly.
-            rng (np.random.Generator): Source of the answer noise.
+                scalar. No noise ``0`` means exact answers.
+            rng (np.random.Generator): Random number generator for reproducible noise draws.
 
         Returns:
             float or np.ndarray: :math:`\mathbf{W} Q^*(X) + \boldsymbol{\eta}`, shape ``(m,)``. A float

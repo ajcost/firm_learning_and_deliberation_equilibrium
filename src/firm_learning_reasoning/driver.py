@@ -28,7 +28,10 @@ def run_episode(
     *,
     state: Any = None,
 ) -> dict[str, np.ndarray]:
-    """Run one learning episode of ``T`` periods and return the recorded trajectory."""
+    """Run one learning episode of ``T`` periods and return the recorded trajectory.
+
+    ``rng`` drives all action draws and environment transitions for reproducibility.
+    """
     state = env.initial_state(rng=rng) if state is None else state
     states = []
     actions = []
@@ -65,7 +68,10 @@ def run_panel(
     *,
     states: Sequence[Any] | None = None,
 ) -> dict[str, np.ndarray]:
-    """Run one learning episode per agent and stack trajectories along axis 1."""
+    """Run one learning episode per agent and stack trajectories along axis 1.
+
+    ``rng`` drives all action draws and environment transitions for reproducibility.
+    """
     init_states = [None] * len(agents) if states is None else states
     paths = [run_episode(env, a, T, rng, state=s) for a, s in zip(agents, init_states)]
     out: dict[str, np.ndarray] = {"t": np.arange(T)}

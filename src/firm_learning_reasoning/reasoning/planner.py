@@ -8,7 +8,7 @@ from scipy.optimize import brentq
 
 @dataclass(frozen=True)
 class Signal:
-    r"""Immutable object representing a single contrast question about :math:`Q` on a menu, and the precision it is acquired at.
+    r"""Immutable object representing a single contrast query about :math:`Q` on a discrete menu.
 
     The oracle returns :math:`y = w^\top Q^*(X) + \eta`, :math:`\eta \sim N(0, \sigma^2)`, with
     :math:`\sigma^2 = \lambda\theta/(\lambda-\theta)` set so that the posterior eigenvalue falls
@@ -16,9 +16,7 @@ class Signal:
 
     The weights are the eigenvectors :math:`\psi` of the contrast matrix
     :math:`\tilde K = W^{1/2} P_W \Sigma P_W^\top W^{1/2}`, rescaled by cell measure,
-    :math:`w = W^{1/2}\psi`; on a uniform mesh :math:`w \propto \psi`. Then
-    :math:`\sum_j w_j Q_j \approx \int \phi\, Q\, \mathrm{d}c` is mesh-invariant and
-    :math:`\sum_j w_j = 0`.
+    :math:`w = W^{1/2}\psi`; on a uniform mesh :math:`w \propto \psi`.
 
     Args:
         w (np.ndarray): Node weights, shape ``(N,)``; sum to zero.
@@ -27,6 +25,11 @@ class Signal:
 
     w: np.ndarray
     noise: float
+
+    @property
+    def weights(self) -> np.ndarray:
+        """Alias for :attr:`w` (contrast weight vector :math:`w`)."""
+        return self.w
 
 
 @dataclass(frozen=True)
@@ -43,6 +46,16 @@ class Plan:
     theta: float
     signals: tuple[Signal, ...] = field(default=())
 
+    @property
+    def temperature(self) -> float:
+        r"""Alias for :attr:`delta` (softmax temperature :math:`\delta_t`)."""
+        return self.delta
+
+    @property
+    def water_level(self) -> float:
+        r"""Alias for :attr:`theta` (water-filling level :math:`\theta_t`)."""
+        return self.theta
+
 
 @dataclass(frozen=True)
 class Decision:
@@ -50,8 +63,9 @@ class Decision:
 
     Args:
         probs (np.ndarray): Choice probabilities :math:`p_t \propto e^{\hat Q_t/\delta_t}\Delta`,
-            shape ``(N,)``, from the post-reasoning mean.
+            shape ``(N,)``.
         plan (Plan): The agent's reasoning plan that produced the choice probabilities.
+            shape ``(N,)``. Used later to query oracle and persist reasoning signals.
     """
 
     probs: np.ndarray
@@ -72,8 +86,18 @@ class Planner:
         self.kappa = kappa
         self.h = h
 
+    @property
+    def reasoning_cost(self) -> float:
+        r"""Alias for :attr:`kappa` (marginal reasoning cost :math:`\kappa`)."""
+        return self.kappa
+
+    @property
+    def entropy_scale(self) -> float:
+        r"""Alias for :attr:`h` (entropy-floor scaling parameter :math:`h`)."""
+        return self.h
+
     @staticmethod
-    def softmax(q, delta, areas):
+    def softmax(q, delta, measures):
         r"""Choice probabilities at temperature ``delta`` against the mesh measure.
 
         .. math::
@@ -81,18 +105,18 @@ class Planner:
 
         Args:
             q (np.ndarray): Action values of all actions on the menu, shape ``(N,)``.
-            delta (float): Temperature.
-            areas (np.ndarray): Cell areas :math:`\Delta_j`, shape ``(N,)``.
+            delta (float): Temperature :math:`\delta`.
+            measures (np.ndarray): Cell measures :math:`\Delta_j`, shape ``(N,)``.
 
         Returns:
             np.ndarray: Probabilities, shape ``(N,)``.
         """
         z = np.ravel(q) / np.maximum(delta, 1e-300)
-        p = np.exp(z - z.max()) * np.ravel(areas)
+        p = np.exp(z - z.max()) * np.ravel(measures)
         return p / p.sum()
 
     @staticmethod
-    def entropy(probs, areas):
+    def entropy(probs, measures):
         r"""Differential entropy of ``probs`` on the mesh, in nats.
 
         .. math::
@@ -100,35 +124,37 @@ class Planner:
 
         Args:
             probs (np.ndarray): Probability vector, shape ``(N,)``.
-            areas (np.ndarray): Cell areas, shape ``(N,)``.
+            measures (np.ndarray): Cell measures :math:`\Delta_j`, shape ``(N,)``.
 
         Returns:
             float: Entropy in nats.
         """
-        p, a = np.ravel(probs), np.ravel(areas)
+        p, a = np.ravel(probs), np.ravel(measures)
         return -np.sum(p * np.log(np.maximum(p, 1e-300))) + np.sum(
             p * np.log(np.maximum(a, 1e-300))
         )
 
     @staticmethod
-    def greedy(q, areas):
+    def greedy(q, measures):
         r"""Find best believed action :math:`\delta \to 0` limit of :meth:`softmax`.
 
-        Tie-breaking is done proportionally to the areas of the tied actions.
+        Tie-breaking is done by providing proportional probability according to the
+        measure of each quadrature cell that is tied for the maximum value.
 
         Args:
             q (np.ndarray): Action values, shape ``(N,)``.
-            areas (np.ndarray): Cell areas, shape ``(N,)``.
+            measures (np.ndarray): Cell measures :math:`\Delta_j`, shape ``(N,)``.
 
         Returns:
             np.ndarray: Probabilities concentrated on the maximisers, shape ``(N,)``.
         """
-        q, a = np.ravel(q), np.ravel(areas)
+        q = np.ravel(q)
+        a = np.ravel(measures)
         tied = (q >= q.max() - 1e-12) * a
         return tied / tied.sum()
 
     @staticmethod
-    def contrast_trace(Sigma, areas):
+    def contrast_trace(Sigma, measures):
         r"""Total advantage uncertainty :math:`V` on the menu.
 
         .. math::
@@ -137,16 +163,21 @@ class Planner:
 
         Args:
             Sigma (np.ndarray): Prior covariance on the menu, shape ``(N, N)``.
-            areas (np.ndarray): Cell areas, shape ``(N,)``.
+            measures (np.ndarray): Cell measures :math:`\Delta_j`, shape ``(N,)``.
 
         Returns:
             float: :math:`V`, equal to the sum of the :meth:`spectrum`.
         """
-        a = np.ravel(areas)
+        a = np.ravel(measures)
         return a @ np.diag(Sigma) - (a @ Sigma @ a) / a.sum()
 
     @staticmethod
-    def spectrum(Sigma, areas, *, eigen_tolerance=1e-12, return_vectors=False, top=None):
+    def total_advantage_uncertainty(Sigma, measures):
+        """Alias for :meth:`contrast_trace`."""
+        return Planner.contrast_trace(Sigma, measures)
+
+    @staticmethod
+    def spectrum(Sigma, measures, *, eigen_tolerance=1e-12, return_vectors=False, top=None):
         r"""Eigendecompose the weighted contrast covariance, clip negatives, and sort eigenvalues in descending order.
 
         .. math::
@@ -155,7 +186,7 @@ class Planner:
 
         Args:
             Sigma (np.ndarray): Prior covariance on the menu, shape ``(N, N)``.
-            areas (np.ndarray): Cell areas, shape ``(N,)``.
+            measures (np.ndarray): Cell measures :math:`\Delta_j`, shape ``(N,)``.
             eigen_tolerance (float): Tolerance for a "numerically nonzero" eigenvalue.
             return_vectors (bool): Return eigenvectors. Optional. (default: ``False``)
             top (int, optional): Compute only the ``top`` largest eigenpairs. Implies
@@ -166,7 +197,7 @@ class Planner:
             np.ndarray or tuple: ``lam`` ``(m,)``, or ``(lam, psi)`` with ``psi`` ``(N, m)``.
         """
         Sigma = np.atleast_2d(Sigma)
-        a = np.ravel(areas)
+        a = np.ravel(measures)
         N = Sigma.shape[0]
         # trivial case of single action
         if N < 2:
@@ -214,7 +245,6 @@ class Planner:
         .. math::
             \frac{\delta}{\kappa} = \sum_i \min\!\left(1, \frac{\tilde\lambda_i}{\theta}\right)
 
-        [Need to link this to formula]
 
         Args:
             delta (float): Temperature.
@@ -238,7 +268,11 @@ class Planner:
         j = np.argmax(ok)
         return th[j] if ok[j] else None
 
-    def entropy_policy(self, q, floor, areas):
+    def water_level(self, delta, lam):
+        r"""Alias for :meth:`theta` (water-filling level :math:`\theta(\delta)`)."""
+        return self.theta(delta, lam)
+
+    def entropy_policy(self, q, floor, measures):
         r"""Temperature that puts the choice entropy exactly on a floor.
 
         .. math::
@@ -247,7 +281,7 @@ class Planner:
         Args:
             q (np.ndarray): Action values on the menu, shape ``(N,)``.
             floor (float): Entropy floor in nats.
-            areas (np.ndarray): Cell areas, shape ``(N,)``.
+            measures (np.ndarray): Cell measures :math:`\Delta_j`, shape ``(N,)``.
 
         Returns:
             Tuple[np.ndarray, float]: Probabilities and ``delta`` (``0.0`` greedy,
@@ -257,10 +291,10 @@ class Planner:
         if floor.ndim != 0:
             raise TypeError(
                 "entropy_policy takes a scalar entropy floor in nats, not a per-action std"
-                "vector. Use: planner.entropy_policy(mu, planner.floor(lam), areas)."
+                "vector. Use: planner.entropy_policy(mu, planner.floor(lam), measures)."
             )
         floor = floor.item()
-        a = np.ravel(areas)
+        a = np.ravel(measures)
         L = a.sum()
         if not np.isfinite(floor) or floor <= self.entropy(self.greedy(q, a), a):
             return self.greedy(q, a), 0.0
@@ -282,7 +316,7 @@ class Planner:
         delta = brentq(f, lo, hi, maxiter=300)
         return self.softmax(q, delta, a), delta
 
-    def solve(self, q, Sigma, areas):
+    def solve(self, q, Sigma, measures):
         r"""Joint solve for the temperature :math:`\delta` and the water level :math:`\theta`.
 
         .. math::
@@ -299,20 +333,24 @@ class Planner:
         Args:
             q (np.ndarray): Prior (pre-reasoning) action values on the menu, shape ``(N,)``.
             Sigma (np.ndarray): Prior covariance on the menu, shape ``(N, N)``.
-            areas (np.ndarray): Cell areas, shape ``(N,)``.
+            measures (np.ndarray): Cell measures :math:`\Delta_j`, shape ``(N,)``.
 
         Returns:
             Decision: Resulting decision, the chosen action probabilities.
         """
         q = np.ravel(q)
-        a = np.ravel(areas)
+        a = np.ravel(measures)
         N = q.size
         tied = self.greedy(q, a)
         V_E = self.contrast_trace(Sigma, a) if N > 1 else 0.0
+
+        # Exit if the floor does not bind and return the greedy solution
         if self.floor(V_E) <= self.entropy(tied, a):
             return Decision(probs=tied, plan=Plan(delta=0.0, theta=np.inf))
 
-        if self.kappa <= 0.0:  # experience only: no reasoning to price
+        # if kappa is non-positive, experience only: no reasoning to price
+        # return the entropy policy under the current floor
+        if self.kappa <= 0.0:
             probs, delta = self.entropy_policy(q, self.floor(V_E), a)
             return Decision(probs=probs, plan=Plan(delta=delta, theta=np.inf))
 
@@ -330,10 +368,14 @@ class Planner:
                 return np.inf
             return self.entropy(self.softmax(q, d, a), a) - np.log(self.h * V_post)
 
+        # Bracketing for the root-finding of delta
         lo = 1e-12
         hi = self.kappa * lam.size * (1.0 - 1e-9)
+
+        # Early exit if the lower bound already satisfies the floor constraint
         if f(lo) >= 0.0:
             return Decision(probs=tied, plan=Plan(delta=0.0, theta=np.inf))
+
         if not np.isfinite(f(hi)) or f(hi) <= 0.0:
             hi = np.nextafter(self.kappa * lam.size, 0.0)
             if f(hi) <= 0.0:
@@ -341,8 +383,10 @@ class Planner:
                     "[entropy] no interior root below the water-filling corner; returning uniform."
                 )
                 return Decision(probs=a / a.sum(), plan=Plan(delta=np.inf, theta=np.inf))
+
+        # Find the root of f(d) within the bracket [lo, hi] to determine delta
         delta = brentq(f, lo, hi, maxiter=300)
-        th = self.theta(delta, lam)
+        th = self.theta(delta, lam)  # Compute theta given determined delta
         n_active = 0 if th is None else np.count_nonzero(lam > th)
         signals = ()
         if n_active:
@@ -354,7 +398,7 @@ class Planner:
         )
 
     @staticmethod
-    def _signals(lam, psi, theta, areas):
+    def _signals(lam, psi, theta, measures):
         r"""One signal per active direction, priced to land its eigenvalue on :math:`\theta`.
 
         .. math::
@@ -365,7 +409,7 @@ class Planner:
             lam (np.ndarray): Contrast eigenvalues, descending.
             psi (np.ndarray): Matching orthonormal eigenvectors, columns.
             theta (float or None): Water level; ``inf`` or ``None`` buys nothing.
-            areas (np.ndarray): Cell areas, shape ``(N,)``.
+            measures (np.ndarray): Cell measures :math:`\Delta_j`, shape ``(N,)``.
 
         Returns:
             tuple: :class:`Signal` s for the directions with
@@ -373,9 +417,8 @@ class Planner:
         """
         if theta is None or not np.isfinite(theta):
             return ()
-        rw = np.sqrt(np.ravel(areas))
+        rw = np.sqrt(np.ravel(measures))
         active = np.flatnonzero(lam > theta)
-        # sigma^2 = lam theta / (lam - theta) cuts the posterior eigenvalue down to theta
         return tuple(
             Signal(w=rw * psi[:, i], noise=lam[i] * theta / (lam[i] - theta)) for i in active
         )
