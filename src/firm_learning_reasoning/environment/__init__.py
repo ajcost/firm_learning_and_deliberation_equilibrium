@@ -33,7 +33,7 @@ from .elements import (
 )
 from .entrepreneur import EntrepreneurEnvironment, EntrepreneurParameters
 from .investment import InvestmentEnvironment, InvestmentParameters
-from .menu import ActionQuadrature, GridQuadrature, Menu, MidpointQuadrature
+from .menu import ActionQuadrature, GridQuadrature, Menu, MidpointQuadrature, SlicedGridQuadrature
 
 __all__ = [
     "CRRA",
@@ -72,6 +72,7 @@ __all__ = [
     "QuadraticAdjustmentCosts",
     "ResaleCollateral",
     "ScalarShockVFIEnvironment",
+    "SlicedGridQuadrature",
     "SumAdjustmentCosts",
     "Utility",
     "WealthTransition",

@@ -21,7 +21,7 @@ from .elements import (
     QuadraticAdjustmentCosts,
     ResaleCollateral,
 )
-from .menu import ActionQuadrature, GridQuadrature
+from .menu import ActionQuadrature, SlicedGridQuadrature
 
 
 @dataclass(frozen=True)
@@ -65,7 +65,7 @@ class InvestmentEnvironment(ScalarShockVFIEnvironment):
     ) -> None:
         params = InvestmentParameters() if params is None else params
         kg = np.linspace(0.01, 20.0, 100) if k_grid is None else k_grid
-        self._vfi_quad = GridQuadrature(n_debt, static=True)
+        self._vfi_quad = SlicedGridQuadrature(n_debt, static=True)
         quad = self._vfi_quad if quadrature is None else quadrature
         self.p = params
         self.production = params.production
