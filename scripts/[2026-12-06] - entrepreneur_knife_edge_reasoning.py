@@ -34,8 +34,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from firm_learning_reasoning.agents import ExperienceReasoningAgent, VFIAgent
-from firm_learning_reasoning.belief import GPBelief, GPBeliefParameters, RBFKernel, make_vfi_prior
+from firm_learning_reasoning.economic_agents import ExperienceReasoningAgent, VFIAgent
+from firm_learning_reasoning.belief import GPBelief, GPBeliefParameters, RBFKernel, VFIPrior
 from firm_learning_reasoning.driver import run_episode
 from firm_learning_reasoning.environment import (
     CRRA,
@@ -102,7 +102,7 @@ def make_agent(env, vfi, seed):
         env.p.effective_discount,
         GPBeliefParameters(kernel=RBFKernel(5.0, [0.5, 34, 40, 120]), sigma_n=0.025),
         input_dim=env.feature_dim,
-        prior_mean_fn=make_vfi_prior(vfi, prior_z_index=PRIOR_IZ),
+        prior_mean_fn=VFIPrior(vfi, prior_z_index=PRIOR_IZ),
     )
     return ExperienceReasoningAgent(env, gp, Planner(kappa=KAPPA, h=H), VFIOracle(vfi, env), seed=seed)
 

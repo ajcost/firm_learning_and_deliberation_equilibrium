@@ -417,6 +417,18 @@ class TestPlanContainer:
         plan = Plan(delta=0.0, theta=np.inf)
         assert plan.signals == ()
 
+    def test_descriptive_aliases_match_canonical_fields(self):
+        sig = Signal(w=np.array([1.0, -1.0]), noise=0.25)
+        assert sig.weights is sig.w
+        plan = Plan(delta=0.4, theta=1.2, signals=(sig,))
+        assert plan.temperature == plan.delta == 0.4
+        assert plan.water_level == plan.theta == 1.2
+        planner = Planner(kappa=0.3, h=2.0)
+        assert planner.reasoning_cost == planner.kappa == 0.3
+        assert planner.entropy_scale == planner.h == 2.0
+        lam = np.array([2.0, 0.5])
+        assert planner.water_level(0.5, lam) == planner.theta(0.5, lam)
+
     def test_signal_is_a_value(self):
         s = Signal(w=np.array([1.0, -1.0]), noise=0.5)
         assert s.noise == 0.5 and np.allclose(s.w, [1.0, -1.0])

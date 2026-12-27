@@ -1,4 +1,4 @@
-"""Abstract environment interfaces for economic decision problems."""
+"""Provides environment interface for economic decision problems."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from .menu import ActionQuadrature, Menu
 
 
 class Environment(ABC):
-    """Economic Markov decision process with quadrature action menus."""
+    """Economic Markov decision process."""
 
     @property
     @abstractmethod
@@ -22,12 +22,12 @@ class Environment(ABC):
     @property
     @abstractmethod
     def action_dim(self) -> int:
-        """Column count of ``actions`` arrays."""
+        """Dimension of the action space."""
 
     @property
     @abstractmethod
     def feature_dim(self) -> int:
-        """Column count of feature matrices returned by :meth:`featurize`."""
+        """Dimension of feature matrices returned by :meth:`featurize`."""
 
     @abstractmethod
     def initial_state(self, *, rng: np.random.Generator | None = None) -> Any:
@@ -38,7 +38,7 @@ class Environment(ABC):
         """Return feasible ``(actions, measures)`` of shapes ``(N, action_dim)`` and ``(N,)``."""
 
     def menu(self, state: Any) -> Menu:
-        """Return the feasible action quadrature :class:`Menu` at ``state``."""
+        """Return the feasible action :class:`Menu` at ``state``."""
         actions, measures = self.action_quadrature(state)
         return Menu(
             state=state,
@@ -78,6 +78,8 @@ class ScalarShockVFIEnvironment(Environment):
         productivity: Productivity,
         x_grid: np.ndarray,
         quadrature: ActionQuadrature,
+        action_dim: int = 1,
+        action_grids: tuple[np.ndarray | None, ...] = (),
         death: DeathProcess | None = None,
         seed: int = 42,
     ) -> None:
@@ -86,7 +88,15 @@ class ScalarShockVFIEnvironment(Environment):
         self.z_grid, self.P = productivity.grid()
         self.x_grid = np.asarray(x_grid, dtype=float)
         self.quadrature = quadrature
+        self._action_dim = action_dim
+        self._action_grids = tuple(
+            None if g is None else np.asarray(g, dtype=float) for g in action_grids
+        )
         self.rng = np.random.default_rng(seed)
+
+    @property
+    def action_dim(self) -> int:
+        return self._action_dim
 
     @property
     def nz(self) -> int:
@@ -99,6 +109,21 @@ class ScalarShockVFIEnvironment(Environment):
     @property
     @abstractmethod
     def initial_x(self) -> float: ...
+
+    def action_grid(self, dim: int = 0) -> np.ndarray | None:
+        """Return discrete grid for control ``dim``; returns``None`` if not defined."""
+        return self._action_grids[dim] if dim < len(self._action_grids) else None
+
+    def action_bounds(
+        self,
+        dim: int = 0,
+        *,
+        z: Any = 1.0,
+        x: Any,
+        prior: tuple[Any, ...] = (),
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Return feasible ``(lo, hi)`` bounds for control ``dim`` given ``(z, x)`` and ``prior`` controls."""
+        raise NotImplementedError(f"{type(self).__name__} does not define action_bounds")
 
     def initial_state(
         self,
@@ -154,43 +179,3 @@ class ScalarShockVFIEnvironment(Environment):
 
     @abstractmethod
     def next_x(self, *, z: Any, x: Any, actions: np.ndarray) -> np.ndarray: ...
-
-
-class OneControlEnvironment(ScalarShockVFIEnvironment):
-    """Scalar-shock VFI environment with 1D control bounded by :meth:`action_bounds`."""
-
-    @property
-    def action_dim(self) -> int:
-        return 1
-
-    @abstractmethod
-    def action_bounds(self, *, z: Any = 1.0, x: Any) -> tuple[np.ndarray, np.ndarray]: ...
-
-
-class TwoControlEnvironment(ScalarShockVFIEnvironment):
-    """Scalar-shock VFI environment with 2D control ``(a0, a1)`` and fibered secondary bounds."""
-
-    @property
-    def action_dim(self) -> int:
-        return 2
-
-    @property
-    @abstractmethod
-    def primary_action_grid(self) -> np.ndarray: ...
-
-    @property
-    def secondary_action_grid(self) -> np.ndarray | None:
-        return None
-
-    @abstractmethod
-    def primary_action_bounds(self, *, z: Any = 1.0, x: Any) -> tuple[np.ndarray, np.ndarray]: ...
-
-    @abstractmethod
-    def secondary_action_bounds(
-        self, *, z: Any = 1.0, x: Any, a0: Any
-    ) -> tuple[np.ndarray, np.ndarray]: ...
-
-    def slice_action_bounds(
-        self, *, z: Any = 1.0, x: Any, a0: Any, a0_hi: float
-    ) -> tuple[np.ndarray, np.ndarray]:
-        return self.secondary_action_bounds(z=z, x=x, a0=a0)

@@ -8,7 +8,7 @@ from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
 
-from ..environment.base import OneControlEnvironment, TwoControlEnvironment
+from ..environment.base import ScalarShockVFIEnvironment
 
 
 @runtime_checkable
@@ -24,6 +24,13 @@ def _has_vfi_hooks(env: Any) -> bool:
     return all(
         hasattr(env, a)
         for a in ("x_grid", "z_grid", "P", "discount", "flow", "next_x", "vfi_actions")
+    )
+
+
+def _supports_bounds(env: Any) -> bool:
+    return (
+        callable(getattr(env, "action_bounds", None))
+        and getattr(type(env), "action_bounds", None) is not ScalarShockVFIEnvironment.action_bounds
     )
 
 
@@ -60,16 +67,12 @@ def _golden_1d(
 
 @dataclass(frozen=True)
 class OneControlGoldenRefiner:
-    """Refine a 1D control policy via vectorized golden-section search over ``action_bounds``."""
+    """Refine a 1D control policy via vectorized golden-section search over ``action_bounds(0)``."""
 
     n_gold: int = 60
 
     def is_compatible(self, env: Any) -> bool:
-        return isinstance(env, OneControlEnvironment) or (
-            _has_vfi_hooks(env)
-            and callable(getattr(env, "action_bounds", None))
-            and _action_dim(env) == 1
-        )
+        return _has_vfi_hooks(env) and _action_dim(env) == 1 and _supports_bounds(env)
 
     def __call__(self, env: Any, V: np.ndarray) -> np.ndarray:
         xg, EV_all = env.x_grid, env.P @ V
@@ -77,7 +80,7 @@ class OneControlGoldenRefiner:
         for iz, z in enumerate(env.z_grid):
             lo, hi = (
                 np.broadcast_to(np.asarray(v, float), xg.shape)
-                for v in env.action_bounds(z=z, x=xg)
+                for v in env.action_bounds(0, z=z, x=xg)
             )
             q = lambda a, z=z, ev=EV_all[iz]: _bellman_q(env, z, xg, a[:, None], ev)
             star, v_star = _golden_1d(q, lo, hi, n_gold=self.n_gold)
@@ -95,11 +98,12 @@ class TwoControlRefiner:
     tie: float = 1e-8
 
     def is_compatible(self, env: Any) -> bool:
-        return isinstance(env, TwoControlEnvironment) or (
+        return (
             _has_vfi_hooks(env)
-            and hasattr(env, "primary_action_grid")
-            and callable(getattr(env, "secondary_action_bounds", None))
             and _action_dim(env) == 2
+            and _supports_bounds(env)
+            and callable(getattr(env, "action_grid", None))
+            and env.action_grid(0) is not None
         )
 
     def _golden_second(self, env, z, x, a0, lo, hi, EV):
@@ -111,7 +115,7 @@ class TwoControlRefiner:
         )
 
     def _parabolic_first(self, env, z, j, vals, a0, a1, EV):
-        xg, g0 = env.x_grid, env.primary_action_grid
+        xg, g0 = env.x_grid, env.action_grid(0)
         rows = np.arange(len(xg))
         jl, jr = np.maximum(j - 1, 0), np.minimum(j + 1, len(g0) - 1)
         x0, x1, x2 = g0[jl], g0[j], g0[jr]
@@ -123,14 +127,14 @@ class TwoControlRefiner:
         xv = np.where(inner, np.clip(xv, x0, x2), x1)
         lo, hi = (
             np.broadcast_to(np.asarray(v, float), xg.shape)
-            for v in env.secondary_action_bounds(z=z, x=xg, a0=xv)
+            for v in env.action_bounds(1, z=z, x=xg, prior=(xv,))
         )
         a1v, vv = self._golden_second(env, z, xg, xv, lo, hi, EV)
         take = inner & (vv >= y1)
         return np.where(take, xv, a0), np.where(take, a1v, a1)
 
     def __call__(self, env: Any, V: np.ndarray) -> np.ndarray:
-        xg, g0 = env.x_grid, env.primary_action_grid
+        xg, g0 = env.x_grid, env.action_grid(0)
         nx, n0 = len(xg), len(g0)
         rows, X, A0 = np.arange(nx), np.repeat(xg, n0), np.tile(g0, nx)
         EV_all = env.P @ V
@@ -138,7 +142,7 @@ class TwoControlRefiner:
         for iz, z in enumerate(env.z_grid):
             lo, hi = (
                 np.broadcast_to(np.asarray(v, float), X.shape)
-                for v in env.secondary_action_bounds(z=z, x=X, a0=A0)
+                for v in env.action_bounds(1, z=z, x=X, prior=(A0,))
             )
             none = ~np.any((hi >= lo).reshape(nx, n0), axis=1)
             a1_star, vals = self._golden_second(env, z, X, A0, lo, hi, EV_all[iz])

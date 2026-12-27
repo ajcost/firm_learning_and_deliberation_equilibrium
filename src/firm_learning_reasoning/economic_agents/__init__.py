@@ -1,6 +1,6 @@
-"""Decision agents and VFI continuous policy refinement solvers."""
+"""Economic decision agents and VFI continuous policy refinement solvers."""
 
-from .base import Agent
+from .base import EconomicAgent
 from .experience_reasoning_agent import ExperienceReasoningAgent
 from .refinement import (
     REFINERS,
@@ -15,7 +15,7 @@ from .vfi import VFIAgent
 
 __all__ = [
     "REFINERS",
-    "Agent",
+    "EconomicAgent",
     "ExperienceReasoningAgent",
     "OneControlGoldenRefiner",
     "PolicyRefiner",

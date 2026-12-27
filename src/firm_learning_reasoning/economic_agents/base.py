@@ -8,14 +8,14 @@ from typing import Any
 import numpy as np
 
 
-class Agent(ABC):
-    """Environment-agnostic decision agent interface."""
+class EconomicAgent(ABC):
+    """Environment-agnostic economic decision agent interface."""
 
     def __init__(self, env: Any, name: str) -> None:
         self.env = env
         self.name = name
 
-    def fit(self, **kwargs: Any) -> Agent:
+    def fit(self, **kwargs: Any) -> EconomicAgent:
         """Fit offline agent state if applicable and return ``self``."""
         return self
 

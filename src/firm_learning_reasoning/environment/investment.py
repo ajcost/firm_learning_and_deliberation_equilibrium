@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from .base import TwoControlEnvironment
+from .base import ScalarShockVFIEnvironment
 from .elements import (
     AdjustmentCosts,
     CapitalCobbDouglas,
@@ -47,7 +47,7 @@ class InvestmentParameters:
         return self.discount_factor * self.death.survival_rate
 
 
-class InvestmentEnvironment(TwoControlEnvironment):
+class InvestmentEnvironment(ScalarShockVFIEnvironment):
     r"""Risk-neutral firm investment problem with state ``(z, k)`` and action ``(k', b')``.
 
     With linear dividends, :math:`V(z, k, b) = W(z, k) - (1 + R) b`, so debt :math:`b` drops
@@ -76,6 +76,8 @@ class InvestmentEnvironment(TwoControlEnvironment):
             death=params.death,
             x_grid=kg,
             quadrature=quad,
+            action_dim=2,
+            action_grids=(kg, None),
             seed=seed,
         )
 
@@ -91,25 +93,22 @@ class InvestmentEnvironment(TwoControlEnvironment):
     def k_grid(self) -> np.ndarray:
         return self.x_grid
 
-    @property
-    def primary_action_grid(self) -> np.ndarray:
-        return self.x_grid
-
     def collateral_cap(self, kp: Number) -> Number:
         """Return maximum next-period debt supported by capital ``kp``."""
         return self.collateral.max_debt(
             kp=kp, R=self.p.interest_rate, depreciation=self.p.depreciation
         )
 
-    def primary_action_bounds(self, *, z: Any = 1.0, x: Any) -> tuple[np.ndarray, np.ndarray]:
-        x_arr = np.asarray(x, dtype=float)
-        return np.full_like(x_arr, self.x_grid[0]), np.full_like(x_arr, self.x_grid[-1])
-
-    def secondary_action_bounds(
-        self, *, z: Any = 1.0, x: Any, a0: Any
+    def action_bounds(
+        self, dim: int = 0, *, z: Any = 1.0, x: Any, prior: tuple[Any, ...] = ()
     ) -> tuple[np.ndarray, np.ndarray]:
-        a0_arr = np.asarray(a0, dtype=float)
-        return np.zeros_like(a0_arr), np.asarray(self.collateral_cap(a0_arr), dtype=float)
+        if dim == 0:
+            x_arr = np.asarray(x, dtype=float)
+            return np.full_like(x_arr, self.x_grid[0]), np.full_like(x_arr, self.x_grid[-1])
+        if dim == 1:
+            a0 = np.asarray(prior[0], dtype=float)
+            return np.zeros_like(a0), np.asarray(self.collateral_cap(a0), dtype=float)
+        raise IndexError(f"InvestmentEnvironment has 2 controls, got dim={dim}")
 
     def optimal_b_next(self, k_next: Number) -> np.ndarray:
         r"""Return analytic optimal debt :math:`b'^*(k')` given :math:`\beta_{\text{eff}}(1 + R)`."""

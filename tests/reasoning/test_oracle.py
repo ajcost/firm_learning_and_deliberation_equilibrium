@@ -16,7 +16,7 @@ alpha = 0.33, depreciation = 0.08, R = 0.04 and one permanent type z = 1:
 import numpy as np
 import pytest
 
-from firm_learning_reasoning.agents.vfi import VFIAgent
+from firm_learning_reasoning.economic_agents.vfi import VFIAgent
 from firm_learning_reasoning.environment.elements import (
     CRRA,
     CapitalCobbDouglas,
@@ -36,17 +36,17 @@ X1 = np.array([[1.0, 2.0, 1.0, 0.5]])  # (z, wealth, k', b') -> c = 1.5, wealth'
 
 def make_env(z_nodes=(1.0,)):
     p = EntrepreneurParameters(
-        n_capital=8,
-        n_debt=8,
-        n_wealth=12,
-        wealth_min=0.5,
-        wealth_max=6.0,
         utility=CRRA(1.0),
         production=CapitalCobbDouglas(0.33),
         productivity=PermanentProductivity(list(z_nodes)),
         death=ConstantHazard(0.01),
     )
-    return EntrepreneurEnvironment(p)
+    return EntrepreneurEnvironment(
+        p,
+        wealth_grid=np.linspace(0.5, 6.0, 12),
+        k_grid=np.linspace(1e-3, 6.0, 8),
+        b_grid=np.linspace(-6.0, 5.0, 8),
+    )
 
 
 class TestVFIOracle:

@@ -109,6 +109,7 @@ dl.py > dt em.property {
   border-radius: 3px;
   padding: 0.05em 0.4em;
   margin-right: 0.4em;
+  margin-left: 0.4em;
 }
 
 dl.py > dt em.property .w {

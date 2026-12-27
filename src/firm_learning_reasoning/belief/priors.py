@@ -32,9 +32,9 @@ class ZeroPrior(PriorMean):
 
 @dataclass(frozen=True)
 class VFIPrior(PriorMean):
-    r"""Evaluate a prior mean from a :class:`~firm_learning_reasoning.agents.vfi.VFIAgent`.
+    r"""Evaluate a prior mean from a :class:`~firm_learning_reasoning.economic_agents.vfi.VFIAgent`.
 
-    Delegates evaluation to :meth:`~firm_learning_reasoning.agents.vfi.VFIAgent.action_value`,
+    Delegates evaluation to :meth:`~firm_learning_reasoning.economic_agents.vfi.VFIAgent.action_value`,
     yielding the true Bellman action value solved by the VFI agent.
 
     .. math::
@@ -42,7 +42,7 @@ class VFIPrior(PriorMean):
         = r(\mathbf{X}) + \gamma\, \mathbb{E}\big[V(z', x') \mid z\big].
 
     Args:
-        vfi: Solved or initialized :class:`~firm_learning_reasoning.agents.vfi.VFIAgent`
+        vfi: Solved or initialized :class:`~firm_learning_reasoning.economic_agents.vfi.VFIAgent`
             exposing ``action_value``.
         gamma: Continuation discount :math:`\gamma`; defaults to the environment's discount
             when ``None``.

@@ -8,7 +8,7 @@ from typing import Any
 import numpy as np
 from scipy.optimize import brentq
 
-from .base import TwoControlEnvironment
+from .base import ScalarShockVFIEnvironment
 from .elements import (
     CRRA,
     CapitalCobbDouglas,
@@ -97,7 +97,7 @@ class EntrepreneurParameters:
         return replace(self, interest_rate=product / self.effective_discount - 1.0)
 
 
-class EntrepreneurEnvironment(TwoControlEnvironment):
+class EntrepreneurEnvironment(ScalarShockVFIEnvironment):
     r"""Entrepreneurial net-worth problem with state ``(z, wealth)`` and action ``(k', b')``."""
 
     def __init__(
@@ -131,6 +131,8 @@ class EntrepreneurEnvironment(TwoControlEnvironment):
             death=params.death,
             x_grid=wg,
             quadrature=quad,
+            action_dim=2,
+            action_grids=(kg, bg),
             seed=seed,
         )
 
@@ -184,14 +186,6 @@ class EntrepreneurEnvironment(TwoControlEnvironment):
     @property
     def wealth_grid(self) -> np.ndarray:
         return self.x_grid
-
-    @property
-    def primary_action_grid(self) -> np.ndarray:
-        return self.k_grid
-
-    @property
-    def secondary_action_grid(self) -> np.ndarray:
-        return self.b_grid
 
     @property
     def downpayment(self) -> float:
@@ -248,26 +242,20 @@ class EntrepreneurEnvironment(TwoControlEnvironment):
             assert self.b_grid[0] <= ks - self.wealth_grid[-1], f"b_grid[0] too tight at z={zz:.3f}"
         return True
 
-    def primary_action_bounds(self, *, z: Any = 1.0, x: Any) -> tuple[np.ndarray, np.ndarray]:
-        x_arr = np.asarray(x, dtype=float)
-        k_hi = np.minimum(
-            (x_arr - self.p.consumption_floor) / self.downpayment * 0.999, self.k_grid[-1]
-        )
-        return np.full_like(x_arr, 0.01), np.maximum(k_hi, 0.02)
-
-    def secondary_action_bounds(
-        self, *, z: Any = 1.0, x: Any, a0: Any
+    def action_bounds(
+        self, dim: int = 0, *, z: Any = 1.0, x: Any, prior: tuple[Any, ...] = ()
     ) -> tuple[np.ndarray, np.ndarray]:
-        a0_arr = np.asarray(a0, dtype=float)
-        lo = np.maximum(self.p.consumption_floor + a0_arr - x + 1e-12, self.b_grid[0])
-        return lo, np.asarray(self.collateral_cap(a0_arr), dtype=float)
-
-    def slice_action_bounds(
-        self, *, z: Any = 1.0, x: Any, a0: Any, a0_hi: float
-    ) -> tuple[np.ndarray, np.ndarray]:
-        a0_arr = np.asarray(a0, dtype=float)
-        lo = np.maximum(a0_arr - x + self.p.consumption_floor + 1e-9, -3.0 * a0_hi)
-        return lo, np.asarray(self.collateral_cap(a0_arr), dtype=float)
+        if dim == 0:
+            x_arr = np.asarray(x, dtype=float)
+            k_hi = np.minimum(
+                (x_arr - self.p.consumption_floor) / self.downpayment * 0.999, self.k_grid[-1]
+            )
+            return np.full_like(x_arr, 0.01), np.maximum(k_hi, 0.02)
+        if dim == 1:
+            a0 = np.asarray(prior[0], dtype=float)
+            lo = np.maximum(self.p.consumption_floor + a0 - x + 1e-12, self.b_grid[0])
+            return lo, np.asarray(self.collateral_cap(a0), dtype=float)
+        raise IndexError(f"EntrepreneurEnvironment has 2 controls, got dim={dim}")
 
     def vfi_actions(self, x: float) -> np.ndarray:
         return self._vfi_quad(self, (self.z_grid[0], x))[0]

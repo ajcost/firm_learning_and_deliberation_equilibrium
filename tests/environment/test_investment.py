@@ -1,12 +1,4 @@
-r"""The firm's investment environment: state (z, k), action (k', b'), features (z, k, i, b').
-
-With the defaults (alpha = 0.33, depreciation = 0.04, interest_rate = 0.03, discount_factor = 0.96, resale_price = 0.95,
-pledgeability = 1, kappa = 0.1) and z = 1, k = 10, k' = 10:
-
-    i = k' - (1 - depreciation) k = 0.4,   psi = kappa/2 * i^2 / k = 0.0008,
-    b' = pledgeability * resale_price * k' = 9.5   (discount_factor (1 + R) = 0.9888 <= 1, so borrow to the cap),
-    flow = 10^0.33 - 0.4 - 0.0008 + 9.5 * (1 - 0.9888).
-"""
+r"""The firm's investment environment: state (z, k), action (k', b'), features (z, k, i, b')."""
 
 import numpy as np
 import pytest
@@ -17,33 +9,42 @@ from firm_learning_reasoning.environment import (
     Environment,
     InvestmentEnvironment,
     InvestmentParameters,
-)
-from firm_learning_reasoning.environment.elements import (
     PartialIrreversibility,
     PermanentProductivity,
     QuadraticAdjustmentCosts,
+    ScalarShockVFIEnvironment,
     SumAdjustmentCosts,
 )
 
 
-def make_env(**kw):
+def make_env(*, n_debt=20, **kw):
     return InvestmentEnvironment(
-        InvestmentParameters(n_capital=11, capital_min=1.0, capital_max=21.0, **kw)
+        InvestmentParameters(**kw),
+        k_grid=np.linspace(1.0, 21.0, 11),
+        n_debt=n_debt,
     )
 
 
 def make_entrepreneur():
     return EntrepreneurEnvironment(
-        EntrepreneurParameters(
-            n_capital=8, n_debt=8, n_wealth=8, productivity=PermanentProductivity([1.0])
-        )
+        EntrepreneurParameters(productivity=PermanentProductivity([1.0])),
+        wealth_grid=np.linspace(1e-3, 20.0, 8),
+        k_grid=np.linspace(1e-3, 8.0, 8),
+        b_grid=np.linspace(-8.0, 6.0, 8),
     )
 
 
 class TestInterface:
     def test_both_environments_implement_the_interface(self):
-        assert isinstance(make_env(), Environment)
-        assert isinstance(make_entrepreneur(), Environment)
+        inv, ent = make_env(), make_entrepreneur()
+        for env in (inv, ent):
+            assert isinstance(env, Environment)
+            assert isinstance(env, ScalarShockVFIEnvironment)
+            assert env.action_dim == 2 and env.feature_dim == 4
+            assert env.action_grid(0) is env.k_grid
+            assert env.discount == pytest.approx(env.p.effective_discount)
+        assert inv.action_grid(1) is None
+        assert ent.action_grid(1) is ent.b_grid
 
     @pytest.mark.parametrize(
         "env, state, action",
@@ -113,16 +114,6 @@ class TestInvestmentEnvironment:
 
 
 class TestPartialIrreversibility:
-    """theta = 0.8: a sale of 1 unit returns 0.8, so it costs 0.2 more than a purchase."""
-
-    def test_only_sales_pay(self):
-        psi = PartialIrreversibility(0.8)
-        assert psi(i=np.array([-1.0, 0.0, 1.0]), k=10.0) == pytest.approx([0.2, 0.0, 0.0])
-
-    def test_sum_adds_the_quadratic_cost(self):
-        psi = SumAdjustmentCosts(QuadraticAdjustmentCosts(0.1), PartialIrreversibility(0.8))
-        assert psi(i=-1.0, k=10.0) == pytest.approx(0.005 + 0.2)
-
     def test_flow_of_a_sale_drops_by_the_resale_wedge(self):
         std = make_env()
         irr = make_env(

@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.interpolate import UnivariateSpline
 
-from firm_learning_reasoning.agents import VFIAgent
+from firm_learning_reasoning.economic_agents import VFIAgent
 from firm_learning_reasoning.environment.elements import MarkovAR1, QuadraticAdjustmentCosts
 from firm_learning_reasoning.environment.investment import InvestmentEnvironment, InvestmentParameters
 from visualization.entrepreneur import apply_style, save_fig

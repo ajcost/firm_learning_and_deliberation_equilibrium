@@ -1,4 +1,4 @@
-"""Stateless, vectorized economic primitives for composing environments."""
+"""Stateless vectorized economic primitives for composing environments."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ class Utility(ABC):
 
 @dataclass(frozen=True)
 class CRRA(Utility):
-    r"""Isoelastic CRRA utility :math:`c^{1-\gamma}/(1-\gamma)`, or :math:`\ln c` at :math:`\gamma = 1`."""
+    r"""Isoelastic CRRA utility :math:`c^{1-\gamma}/(1-\gamma)`, :math:`\ln c` at :math:`\gamma = 1`."""
 
     gamma: float = 1.0
 
@@ -68,7 +68,7 @@ class Production(ABC):
 
 @dataclass(frozen=True)
 class CapitalCobbDouglas(Production):
-    r"""Decreasing-returns Cobb-Douglas technology :math:`z k^{\alpha}`, :math:`\alpha \in (0, 1)`."""
+    r"""Cobb-Douglas technology :math:`z k^{\alpha}`, :math:`\alpha \in (0, 1)`."""
 
     alpha: float = 0.33
 
@@ -80,7 +80,7 @@ class CapitalCobbDouglas(Production):
 
 
 class AdjustmentCosts(ABC):
-    r"""Capital adjustment cost :math:`\psi(i, k)` of investing ``i`` at capital ``k``."""
+    r"""Capital adjustment cost :math:`\psi(i, k)` of investing ``i`` at capital stock ``k``."""
 
     @abstractmethod
     def __call__(self, *, i: Number, k: Number) -> Number: ...
@@ -129,7 +129,7 @@ class SumAdjustmentCosts(AdjustmentCosts):
 
 
 class Productivity(ABC):
-    """Exogenous Markov shock process :math:`z_t`, vectorized across agents."""
+    """Markov shock process :math:`z_t`."""
 
     @abstractmethod
     def initial(self, *, n: int, rng: np.random.Generator) -> np.ndarray: ...
@@ -160,7 +160,7 @@ class PermanentProductivity(Productivity):
 
 
 class MarkovAR1(Productivity):
-    r"""Tauchen-discretized persistent log-AR(1) process :math:`\ln z' = \rho \ln z + \varepsilon`."""
+    r"""Persistent log-AR(1) process :math:`\ln z' = \rho \ln z + \varepsilon`."""
 
     def __init__(self, *, rho: float, sigma_eps: float, n_z: int, n_std: float = 3) -> None:
         self.rho, self.sigma_eps, self.n_z = rho, sigma_eps, n_z
@@ -201,7 +201,7 @@ class IIDDraw(Productivity):
 
 
 class DeathProcess(ABC):
-    r"""Exogenous exit and replacement hazard with survival rate :math:`1 - \rho`."""
+    r"""Exogenous exit and replacement hazard."""
 
     @abstractmethod
     def draw(self, *, n: int, rng: np.random.Generator) -> np.ndarray: ...
@@ -213,7 +213,7 @@ class DeathProcess(ABC):
 
 @dataclass(frozen=True)
 class NoDeath(DeathProcess):
-    """Zero exit hazard (:math:`1 - \rho = 1`)."""
+    """Zero exit hazard, perpetual survival."""
 
     def draw(self, *, n: int, rng: np.random.Generator) -> np.ndarray:
         return np.zeros(n, dtype=bool)

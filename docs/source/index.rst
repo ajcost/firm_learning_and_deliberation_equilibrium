@@ -4,8 +4,8 @@ Experience and Reasoning Agent
 .. code-block:: text
 
    belief/  reasoning/  environment/    three leaves; none may import another
-   agents/                              may import all three
-   driver                               may import agents + environment
+   economic_agents/                     may import all three
+   driver                               may import economic_agents + environment
 
 :doc:`api/belief/index`
    The posterior over :math:`Q`, its kernels, and its prior means.
@@ -16,7 +16,7 @@ Experience and Reasoning Agent
 :doc:`api/environment/index`
    The entrepreneur's problem, the menu of actions, and the building blocks they compose from.
 
-:doc:`api/agents/index`
+:doc:`api/economic_agents/index`
    The experience-and-reasoning learner, and the value-function-iteration benchmark.
 
 :doc:`api/driver`
@@ -47,8 +47,8 @@ Reasoning
 
 .. TODO: theory text
 
-Agents
-------
+Economic Agents
+---------------
 
 .. TODO: theory text
 

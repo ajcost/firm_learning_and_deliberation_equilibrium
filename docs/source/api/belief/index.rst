@@ -141,5 +141,5 @@ for :class:`~firm_learning_reasoning.belief.gp.GPBelief`. Built-in priors includ
 :class:`~firm_learning_reasoning.belief.priors.ZeroPrior` (:math:`m(\mathbf{X}) = 0`) and
 :class:`~firm_learning_reasoning.belief.priors.VFIPrior`. This enables the use of an
 unbiased GP prior mean based on the VFI agent's action-value function. This function
-extracts true action-value function from a :class:`~firm_learning_reasoning.agents.vfi.VFIAgent`
-(see :doc:`../agents/vfi`).
+extracts true action-value function from a :class:`~firm_learning_reasoning.economic_agents.vfi.VFIAgent`
+(see :doc:`../economic_agents/vfi`).

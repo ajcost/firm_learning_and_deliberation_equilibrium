@@ -15,7 +15,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-from firm_learning_reasoning.agents import VFIAgent
+from firm_learning_reasoning.economic_agents import VFIAgent
 from firm_learning_reasoning.driver import simulate_panel
 from firm_learning_reasoning.environment import (
     CRRA,

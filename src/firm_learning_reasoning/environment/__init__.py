@@ -1,11 +1,6 @@
 """Economic environments, composable primitives, and action quadrature rules."""
 
-from .base import (
-    Environment,
-    OneControlEnvironment,
-    ScalarShockVFIEnvironment,
-    TwoControlEnvironment,
-)
+from .base import Environment, ScalarShockVFIEnvironment
 from .consumption_savings import ConsumptionSavingsEnvironment, ConsumptionSavingsParameters
 from .elements import (
     CRRA,
@@ -69,7 +64,6 @@ __all__ = [
     "NoBorrowing",
     "NoCollateral",
     "NoDeath",
-    "OneControlEnvironment",
     "PartialIrreversibility",
     "PermanentProductivity",
     "Production",
@@ -79,7 +73,6 @@ __all__ = [
     "ResaleCollateral",
     "ScalarShockVFIEnvironment",
     "SumAdjustmentCosts",
-    "TwoControlEnvironment",
     "Utility",
     "WealthTransition",
 ]

@@ -1,8 +1,8 @@
 """The dependency rule, enforced by parsing imports rather than by convention.
 
     belief/  reasoning/  environment/     three leaves; none of them may import another
-    agents/                               may import all three
-    driver                                may import agents + environment
+    economic_agents/                      may import all three
+    driver                                may import economic_agents + environment
 
 The point is that a period can be reasoned about one layer at a time: the planner cannot
 quietly start reading the GP, the environment cannot start asking what the agent believes.
@@ -21,8 +21,8 @@ ALLOWED = {
     "belief": {"belief"},
     "reasoning": {"reasoning"},
     "environment": {"environment"},
-    "agents": {"agents", "belief", "reasoning", "environment"},
-    "driver": {"agents", "environment"},
+    "economic_agents": {"economic_agents", "belief", "reasoning", "environment"},
+    "driver": {"economic_agents", "environment"},
 }
 
 

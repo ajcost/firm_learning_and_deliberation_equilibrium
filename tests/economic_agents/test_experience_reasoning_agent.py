@@ -19,9 +19,11 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from firm_learning_reasoning.agents.experience_reasoning_agent import ExperienceReasoningAgent
 from firm_learning_reasoning.belief.gp import GPBelief, GPBeliefParameters
 from firm_learning_reasoning.belief.kernels import RBFKernel
+from firm_learning_reasoning.economic_agents.experience_reasoning_agent import (
+    ExperienceReasoningAgent,
+)
 from firm_learning_reasoning.environment.menu import Menu
 from firm_learning_reasoning.reasoning.planner import Planner
 
@@ -310,13 +312,13 @@ class TestAct:
     def test_expected_is_the_probability_weighted_action(self):
         agent = self._setup()
         menu, decision = agent.act((1.0, 1.0), reason=False)
-        assert agent.expected((1.0, 1.0)) == pytest.approx(tuple(decision.probs @ menu.actions))
+        assert agent.expected((1.0, 1.0)) == pytest.approx(decision.probs @ menu.actions)
 
     def test_greedy_is_the_argmax_of_the_posterior_mean(self):
         agent = self._setup()
         menu = agent.env.menu((1.0, 1.0))
         best = menu.actions[int(np.argmax(agent.belief.predict(menu.points)))]
-        assert agent.greedy((1.0, 1.0)) == pytest.approx(tuple(best))
+        assert agent.greedy((1.0, 1.0)) == pytest.approx(best)
         assert len(agent.belief.r) == 0
 
     def test_policy_draws_a_row_of_the_menu(self):
@@ -380,8 +382,8 @@ class TestAgainstTheRealEnvironment:
 
     @staticmethod
     def build(kappa=0.5, h=0.5):
-        from firm_learning_reasoning.agents.vfi import VFIAgent
-        from firm_learning_reasoning.belief.priors import make_vfi_prior
+        from firm_learning_reasoning.belief.priors import VFIPrior
+        from firm_learning_reasoning.economic_agents.vfi import VFIAgent
         from firm_learning_reasoning.environment.elements import (
             CRRA,
             CapitalCobbDouglas,
@@ -395,23 +397,23 @@ class TestAgainstTheRealEnvironment:
         from firm_learning_reasoning.reasoning.oracle import VFIOracle
 
         p = EntrepreneurParameters(
-            n_capital=8,
-            n_debt=8,
-            n_wealth=12,
-            wealth_min=0.5,
-            wealth_max=8.0,
             initial_wealth=3.0,
             utility=CRRA(1.0),
             production=CapitalCobbDouglas(0.33),
             productivity=PermanentProductivity([1.0]),
             death=ConstantHazard(0.01),
         )
-        env = EntrepreneurEnvironment(p)
+        env = EntrepreneurEnvironment(
+            p,
+            wealth_grid=np.linspace(0.5, 8.0, 12),
+            k_grid=np.linspace(1e-3, 8.0, 8),
+            b_grid=np.linspace(-8.0, 6.0, 8),
+        )
         vfi = VFIAgent(env)  # unfitted: V is the autarky value, and that is fine
         gp = GPBelief(
             gamma=p.effective_discount,
             gp_params=GPBeliefParameters(RBFKernel(2.0, [0.5, 4.0, 4.0, 4.0]), sigma_n=0.05),
-            prior_mean_fn=make_vfi_prior(vfi),
+            prior_mean_fn=VFIPrior(vfi),
             input_dim=4,
         )
         agent = ExperienceReasoningAgent(
@@ -437,8 +439,10 @@ class TestAgainstTheRealEnvironment:
         env, agent = self.build()
         T = 4
         path = run_episode(env, agent, T, np.random.default_rng(0), state=(1.0, 3.0))
-        wn = np.ravel(env.next_wealth(kp=path["kp"][:-1], bp=path["bp"][:-1], z=path["z"][:-1]))
-        assert path["wealth"][1:] == pytest.approx(wn)
+        z, wealth = path["states"][:, 0], path["states"][:, 1]
+        kp, bp = path["actions"][:, 0], path["actions"][:, 1]
+        wn = np.ravel(env.next_wealth(kp=kp[:-1], bp=bp[:-1], z=z[:-1]))
+        assert wealth[1:] == pytest.approx(wn)
         # one TD tuple per period, plus whatever the plans bought
         assert len(agent.belief.r) == T + int(path["n_signals"].sum())
 
@@ -450,3 +454,60 @@ class TestAgainstTheRealEnvironment:
         path = run_episode(env, agent, 6, np.random.default_rng(0), state=(1.0, 3.0))
         assert path["n_signals"][0] > 0
         assert path["n_signals"][-1] <= path["n_signals"][0]
+
+
+class TestDomainAgnosticEnvironment:
+    """A minimal Environment subclass with 1D scalar state and 1D action (no capital/debt/p)."""
+
+    def test_minimal_custom_environment_runs_end_to_end(self):
+        from firm_learning_reasoning.driver import run_episode
+        from firm_learning_reasoning.environment import Environment
+
+        class PricingEnv(Environment):
+            def __init__(self):
+                self._prices = np.linspace(1.0, 5.0, 5)[:, None]
+                self._measures = np.ones(5)
+
+            @property
+            def discount(self) -> float:
+                return 0.9
+
+            @property
+            def action_dim(self) -> int:
+                return 1
+
+            @property
+            def feature_dim(self) -> int:
+                return 2
+
+            def initial_state(self, *, rng=None):
+                return 2.0
+
+            def action_quadrature(self, state):
+                return self._prices, self._measures
+
+            def featurize(self, *, state, actions):
+                actions = np.atleast_2d(actions)
+                return np.column_stack([np.full(len(actions), state), actions[:, 0]])
+
+            def reward(self, *, state, action):
+                p = float(np.ravel(action)[0])
+                return -((p - state) ** 2)
+
+            def step(self, *, state, action, rng=None):
+                return float(state)
+
+        env = PricingEnv()
+        gp = GPBelief(
+            gamma=env.discount,
+            gp_params=GPBeliefParameters(RBFKernel(1.0, [1.0, 1.0]), sigma_n=0.05),
+            input_dim=2,
+        )
+        agent = ExperienceReasoningAgent(env, gp, Planner(kappa=0.5, h=1.0), oracle=None, seed=0)
+        path = run_episode(env, agent, 4, np.random.default_rng(0))
+        assert path["states"].shape == (4,)
+        assert path["actions"].shape == (4, 1)
+        assert agent.greedy(2.0).shape == (1,)
+        assert agent.expected(2.0).shape == (1,)
+        assert agent.policy(2.0).shape == (1,)
+        assert len(gp.r) == 4

@@ -7,10 +7,10 @@ from typing import Any
 
 import numpy as np
 
-from .base import Agent
+from .base import EconomicAgent
 
 
-class ExperienceReasoningAgent(Agent):
+class ExperienceReasoningAgent(EconomicAgent):
     """Economic agent that learns from experience (GPTD) and from reasoning (oracle contrasts)."""
 
     def __init__(

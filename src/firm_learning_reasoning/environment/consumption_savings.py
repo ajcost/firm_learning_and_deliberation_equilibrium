@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from .base import OneControlEnvironment
+from .base import ScalarShockVFIEnvironment
 from .elements import (
     CRRA,
     BorrowingConstraint,
@@ -45,7 +45,7 @@ class ConsumptionSavingsParameters:
         return self.discount_factor * self.death.survival_rate
 
 
-class ConsumptionSavingsEnvironment(OneControlEnvironment):
+class ConsumptionSavingsEnvironment(ScalarShockVFIEnvironment):
     r"""Consumption-savings problem with state ``(z, w)`` and 1D action ``(c,)``.
 
     Defaults to :class:`PureReturn` (:math:`w' = (w - c)(1 + R)`), :class:`CRRA`, and
@@ -77,6 +77,7 @@ class ConsumptionSavingsEnvironment(OneControlEnvironment):
             death=params.death,
             x_grid=w_grid,
             quadrature=quad,
+            action_dim=1,
             seed=seed,
         )
 
@@ -92,8 +93,12 @@ class ConsumptionSavingsEnvironment(OneControlEnvironment):
     def wealth_grid(self) -> np.ndarray:
         return self.x_grid
 
-    def action_bounds(self, *, z: Any = 1.0, x: Any) -> tuple[np.ndarray, np.ndarray]:
+    def action_bounds(
+        self, dim: int = 0, *, z: Any = 1.0, x: Any, prior: tuple[Any, ...] = ()
+    ) -> tuple[np.ndarray, np.ndarray]:
         """Return feasible consumption bounds ``(lo, hi)`` at wealth ``x``."""
+        if dim != 0:
+            raise IndexError(f"ConsumptionSavingsEnvironment has 1 control, got dim={dim}")
         x_arr = np.asarray(x, dtype=float)
         lo = np.full_like(x_arr, self.p.consumption_floor)
         c_max = np.asarray(

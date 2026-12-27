@@ -1,5 +1,5 @@
-Agents
-======
+Economic Agents
+===============
 
 The learner and the benchmark it is measured against. This layer composes ``belief``,
 ``reasoning``, and ``environment``.

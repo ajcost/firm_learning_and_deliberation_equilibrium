@@ -9,11 +9,11 @@ import numpy as np
 from scipy.interpolate import interp1d
 from scipy.optimize import brentq
 
-from .base import Agent
+from .base import EconomicAgent
 from .refinement import PolicyRefiner, resolve_refiner
 
 
-class VFIAgent(Agent):
+class VFIAgent(EconomicAgent):
     r"""Value function iteration on any :class:`~firm_learning_reasoning.environment.ScalarShockVFIEnvironment`.
 
     Solves
