@@ -11,7 +11,7 @@ from .base import EconomicAgent
 
 
 class ExperienceReasoningAgent(EconomicAgent):
-    """Economic agent that learns from experience (GPTD) and from reasoning (oracle contrasts)."""
+    """Economic agent that learns from experience (GPTD) and from reasoning."""
 
     def __init__(
         self,
@@ -59,7 +59,9 @@ class ExperienceReasoningAgent(EconomicAgent):
             return menu, decision
         self._query_oracle(menu.points, decision.plan.signals)
         probs = self.planner.softmax(
-            self.belief.predict(menu.points), decision.plan.delta, menu.measures
+            self.belief.predict(menu.points),
+            decision.plan.delta,
+            menu.measures,
         )
         return menu, replace(decision, probs=probs)
 
