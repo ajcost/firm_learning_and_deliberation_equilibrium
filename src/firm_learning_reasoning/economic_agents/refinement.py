@@ -114,14 +114,15 @@ class TwoControlRefiner:
             n_gold=self.n_gold,
         )
 
-    def _parabolic_first(self, env, z, j, vals, a0, a1, EV):
-        xg, g0 = env.x_grid, env.action_grid(0)
+    def _parabolic_first(self, env, z, j, vals, G0, a0, a1, EV):
+        xg = env.x_grid
+        n0 = G0.shape[1]
         rows = np.arange(len(xg))
-        jl, jr = np.maximum(j - 1, 0), np.minimum(j + 1, len(g0) - 1)
-        x0, x1, x2 = g0[jl], g0[j], g0[jr]
+        jl, jr = np.maximum(j - 1, 0), np.minimum(j + 1, n0 - 1)
+        x0, x1, x2 = G0[rows, jl], G0[rows, j], G0[rows, jr]
         y0, y1, y2 = vals[rows, jl], vals[rows, j], vals[rows, jr]
         denom = (x1 - x0) * (y1 - y2) - (x1 - x2) * (y1 - y0)
-        inner = (j > 0) & (j < len(g0) - 1) & (np.abs(denom) > 1e-300)
+        inner = (j > 0) & (j < n0 - 1) & (np.abs(denom) > 1e-300)
         with np.errstate(divide="ignore", invalid="ignore"):
             xv = x1 - 0.5 * ((x1 - x0) ** 2 * (y1 - y2) - (x1 - x2) ** 2 * (y1 - y0)) / denom
         xv = np.where(inner, np.clip(xv, x0, x2), x1)
@@ -134,9 +135,13 @@ class TwoControlRefiner:
         return np.where(take, xv, a0), np.where(take, a1v, a1)
 
     def __call__(self, env: Any, V: np.ndarray) -> np.ndarray:
-        xg, g0 = env.x_grid, env.action_grid(0)
-        nx, n0 = len(xg), len(g0)
-        rows, X, A0 = np.arange(nx), np.repeat(xg, n0), np.tile(g0, nx)
+        xg = env.x_grid
+        nx = len(xg)
+        G0 = np.asarray(env.action_grid(0, x=xg), dtype=float)
+        if G0.ndim == 1:
+            G0 = np.broadcast_to(G0, (nx, len(G0)))
+        n0 = G0.shape[1]
+        rows, X, A0 = np.arange(nx), np.repeat(xg, n0), G0.ravel()
         EV_all = env.P @ V
         pol = np.empty((len(env.z_grid), nx, 2))
         for iz, z in enumerate(env.z_grid):
@@ -147,9 +152,11 @@ class TwoControlRefiner:
             none = ~np.any((hi >= lo).reshape(nx, n0), axis=1)
             a1_star, vals = self._golden_second(env, z, X, A0, lo, hi, EV_all[iz])
             a1_star, vals = a1_star.reshape(nx, n0), vals.reshape(nx, n0)
-            j = np.argmax(vals - self.tie * g0, axis=1)
-            a0, a1 = self._parabolic_first(env, z, j, vals, g0[j], a1_star[rows, j], EV_all[iz])
-            a0[none], a1[none] = g0[0], hi.reshape(nx, n0)[none, 0]
+            j = np.argmax(vals - self.tie * G0, axis=1)
+            a0, a1 = self._parabolic_first(
+                env, z, j, vals, G0, G0[rows, j], a1_star[rows, j], EV_all[iz]
+            )
+            a0[none], a1[none] = G0[none, 0], hi.reshape(nx, n0)[none, 0]
             pol[iz, :, 0], pol[iz, :, 1] = a0, a1
         return pol
 

@@ -55,14 +55,15 @@ def main():
     nz = len(env.z_grid)
     rows = [(0, "Low z", "#B33030"), (nz // 2, "Middle z", "k"), (nz - 1, "High z", "#1A7A56")]
 
-    kp_mid = smooth(kg, vfi.pol[nz // 2, :, 0])
+    kp_mid = smooth(kg, (1.0 - p.depreciation) * kg + vfi.pol[nz // 2, :, 0])
     k_ss = float(crossings(kg, kp_mid - kg)[-1])
     lo, hi = k_ss - HALF_WINDOW, k_ss + HALF_WINDOW
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 4.2))
     ax1.plot(kg, kg, color="0.45", ls="--", lw=0.8, label="45° line")
     for iz, label, color in rows:
-        ax1.plot(kg, smooth(kg, vfi.pol[iz, :, 0]), color=color, lw=1.6, label=f"{label} (z={env.z_grid[iz]:.2f})")
+        kp_z = (1.0 - p.depreciation) * kg + vfi.pol[iz, :, 0]
+        ax1.plot(kg, smooth(kg, kp_z), color=color, lw=1.6, label=f"{label} (z={env.z_grid[iz]:.2f})")
     ax1.scatter([k_ss], [k_ss], color="k", s=50, zorder=7, label=f"steady state (k*={k_ss:.2f})")
     ax1.set(xlim=(lo, hi), ylim=(lo, hi), xlabel="$k_t$", ylabel="$k_{t+1}$", title="(a) Policy: $k_{t+1}$ against $k_t$")
     ax1.legend(loc="upper left")

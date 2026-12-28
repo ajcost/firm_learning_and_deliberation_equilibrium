@@ -1,4 +1,4 @@
-r"""The firm's investment environment: state (z, k), action (k', b'), features (z, k, i, b')."""
+r"""The firm's investment environment: state (z, k), action (i, b'), features (z, k, i, b')."""
 
 import numpy as np
 import pytest
@@ -41,15 +41,16 @@ class TestInterface:
             assert isinstance(env, Environment)
             assert isinstance(env, ScalarShockVFIEnvironment)
             assert env.action_dim == 2 and env.feature_dim == 4
-            assert env.action_grid(0) is env.k_grid
             assert env.discount == pytest.approx(env.p.effective_discount)
+        assert inv.action_grid(0) is inv.i_grid
+        assert ent.action_grid(0) is ent.k_grid
         assert inv.action_grid(1) is None
         assert ent.action_grid(1) is ent.b_grid
 
     @pytest.mark.parametrize(
         "env, state, action",
         [
-            (make_env(), (1.0, 10.0), (12.0, 11.4)),
+            (make_env(), (1.0, 10.0), (2.4, 11.4)),
             (make_entrepreneur(), (1.0, 2.0), (1.0, 0.5)),
         ],
     )
@@ -72,7 +73,7 @@ class TestInvestmentEnvironment:
     def test_flow_by_hand(self):
         env = make_env()
         hand = 10.0**0.33 - 0.4 - 0.0008 + 9.5 * (1 - 0.96 * 1.03)
-        action = np.array([[10.0, 9.5]])
+        action = np.array([[0.4, 9.5]])
         assert env.flow(z=1.0, x=10.0, actions=action)[0] == pytest.approx(hand)
         assert env.reward(state=(1.0, 10.0), action=action) == pytest.approx(hand)
 
@@ -93,24 +94,25 @@ class TestInvestmentEnvironment:
         assert np.all(k == 10.0)
         assert back == pytest.approx(actions)
 
-    def test_step_moves_capital_to_k_next(self):
+    def test_step_moves_capital_by_investment(self):
         env = make_env()
-        z_next, k_next = env.step(state=(1.0, 10.0), action=np.array([[12.0, 11.4]]))
-        assert (z_next, k_next) == (1.0, 12.0)
+        z_next, k_next = env.step(state=(1.0, 10.0), action=np.array([[2.4, 11.4]]))
+        assert (z_next, k_next) == (1.0, pytest.approx(12.0))
 
-    def test_menu_crosses_the_capital_grid_with_debt_up_to_the_cap(self):
+    def test_menu_uses_midpoint_investment_and_debt_up_to_cap(self):
         env = make_env(n_debt=5)
-        menu = env.menu((1.0, 10.0))
-        kp, bp = menu.actions[:, 0].reshape(11, 5), menu.actions[:, 1].reshape(11, 5)
-        cap = 0.95 * env.k_grid
-        assert kp == pytest.approx(np.repeat(env.k_grid[:, None], 5, axis=1))
-        assert bp[:, 0] == pytest.approx(np.zeros(11))
-        assert bp[:, -1] == pytest.approx(cap)
-        assert menu.measures.reshape(11, 5) == pytest.approx(
-            np.repeat((2.0 * cap / 4)[:, None], 5, axis=1)
-        )
+        k = 10.0
+        menu = env.menu((1.0, k))
+        i_nodes, bp = menu.actions[:, 0].reshape(11, 5), menu.actions[:, 1].reshape(11, 5)
+        kp_nodes = (1.0 - env.p.depreciation) * k + i_nodes
+        dk = (env.k_grid[-1] - env.k_grid[0]) / 11
+        want_kp = env.k_grid[0] + dk * (np.arange(11) + 0.5)
+        cap = 0.95 * want_kp
+        assert kp_nodes == pytest.approx(np.repeat(want_kp[:, None], 5, axis=1))
+        assert np.all(bp > 0.0) and np.all(bp < cap[:, None])
+        assert menu.measure == pytest.approx(float(np.sum(dk * cap)))
         assert menu.points.shape == (55, 4)
-        assert menu.points[:, 3] == pytest.approx(menu.actions[:, 1])
+        assert menu.points[:, 2:] == pytest.approx(menu.actions)
 
 
 class TestPartialIrreversibility:
@@ -121,8 +123,8 @@ class TestPartialIrreversibility:
                 QuadraticAdjustmentCosts(0.1), PartialIrreversibility(0.8)
             )
         )
-        sell = np.array([[8.6, 0.0]])
-        buy = np.array([[10.6, 0.0]])
+        sell = np.array([[-1.0, 0.0]])
+        buy = np.array([[1.0, 0.0]])
         assert std.flow(z=1.0, x=10.0, actions=sell)[0] - irr.flow(z=1.0, x=10.0, actions=sell)[
             0
         ] == pytest.approx(0.2)

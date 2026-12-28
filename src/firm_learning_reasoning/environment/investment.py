@@ -1,4 +1,4 @@
-"""Firm investment environment: capital ``k``, shock ``z``, action ``(k', b')``."""
+"""Firm investment environment: capital ``k``, shock ``z``, action ``(i, b')``."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from .elements import (
     QuadraticAdjustmentCosts,
     ResaleCollateral,
 )
-from .menu import ActionQuadrature, SlicedGridQuadrature
+from .menu import ActionQuadrature, MidpointQuadrature
 
 
 @dataclass(frozen=True)
@@ -48,10 +48,9 @@ class InvestmentParameters:
 
 
 class InvestmentEnvironment(ScalarShockVFIEnvironment):
-    r"""Risk-neutral firm investment problem with state ``(z, k)`` and action ``(k', b')``.
+    r"""Risk-neutral firm investment problem with state ``(z, k)`` and action ``(i, b')``.
 
-    With linear dividends, :math:`V(z, k, b) = W(z, k) - (1 + R) b`, so debt :math:`b` drops
-    out of the state and :meth:`gp_observation` supplies the debt-adjusted flow payoff.
+    Flow payoffs are evaluated by :meth:`gp_observation`.
     """
 
     def __init__(
@@ -64,10 +63,14 @@ class InvestmentEnvironment(ScalarShockVFIEnvironment):
         seed: int = 42,
     ) -> None:
         params = InvestmentParameters() if params is None else params
-        kg = np.linspace(0.01, 20.0, 100) if k_grid is None else k_grid
-        self._vfi_quad = SlicedGridQuadrature(n_debt, static=True)
-        quad = self._vfi_quad if quadrature is None else quadrature
+        kg = np.linspace(0.01, 20.0, 100) if k_grid is None else np.asarray(k_grid, dtype=float)
+        i_min = kg[0] - (1.0 - params.depreciation) * kg[-1]
+        i_max = kg[-1] - (1.0 - params.depreciation) * kg[0]
+        ig = np.linspace(i_min, i_max, max(2 * len(kg) - 1, 2))
+        quad = MidpointQuadrature(len(kg), n_debt) if quadrature is None else quadrature
         self.p = params
+        self.n_debt = n_debt
+        self.i_grid = ig
         self.production = params.production
         self.adjustment_costs = params.adjustment_costs
         self.collateral = params.collateral
@@ -77,7 +80,7 @@ class InvestmentEnvironment(ScalarShockVFIEnvironment):
             x_grid=kg,
             quadrature=quad,
             action_dim=2,
-            action_grids=(kg, None),
+            action_grids=(ig, None),
             seed=seed,
         )
 
@@ -93,8 +96,19 @@ class InvestmentEnvironment(ScalarShockVFIEnvironment):
     def k_grid(self) -> np.ndarray:
         return self.x_grid
 
+    def action_grid(self, dim: int = 0, *, x: Any = None) -> np.ndarray | None:
+        if dim != 0:
+            return None
+        if x is None:
+            return self.i_grid
+        x_arr = np.asarray(x, dtype=float)
+        keep = 1.0 - self.p.depreciation
+        if x_arr.ndim == 0:
+            return self.x_grid - keep * x_arr
+        return self.x_grid[None, :] - keep * x_arr[:, None]
+
     def collateral_cap(self, kp: Number) -> Number:
-        """Return maximum next-period debt supported by capital ``kp``."""
+        """Return maximum next-period debt supported by next-period capital ``kp``."""
         return self.collateral.max_debt(
             kp=kp, R=self.p.interest_rate, depreciation=self.p.depreciation
         )
@@ -102,12 +116,16 @@ class InvestmentEnvironment(ScalarShockVFIEnvironment):
     def action_bounds(
         self, dim: int = 0, *, z: Any = 1.0, x: Any, prior: tuple[Any, ...] = ()
     ) -> tuple[np.ndarray, np.ndarray]:
+        keep = 1.0 - self.p.depreciation
+        x_arr = np.asarray(x, dtype=float)
         if dim == 0:
-            x_arr = np.asarray(x, dtype=float)
-            return np.full_like(x_arr, self.x_grid[0]), np.full_like(x_arr, self.x_grid[-1])
+            return self.x_grid[0] - keep * x_arr, self.x_grid[-1] - keep * x_arr
         if dim == 1:
             a0 = np.asarray(prior[0], dtype=float)
-            return np.zeros_like(a0), np.asarray(self.collateral_cap(a0), dtype=float)
+            kp = keep * x_arr + a0
+            ok = (kp >= self.x_grid[0] - 1e-12) & (kp <= self.x_grid[-1] + 1e-12)
+            cap = np.asarray(self.collateral_cap(np.maximum(kp, 1e-8)), dtype=float)
+            return np.where(ok, 0.0, 1.0), np.where(ok, cap, 0.0)
         raise IndexError(f"InvestmentEnvironment has 2 controls, got dim={dim}")
 
     def optimal_b_next(self, k_next: Number) -> np.ndarray:
@@ -142,26 +160,17 @@ class InvestmentEnvironment(ScalarShockVFIEnvironment):
         )
 
     def vfi_actions(self, x: float) -> np.ndarray:
-        return self._vfi_quad(self, (self.z_grid[0], x))[0]
-
-    def featurize(self, *, state: tuple[float, float], actions: np.ndarray) -> np.ndarray:
-        r"""Map ``(z, k)`` and ``(k', b')`` to features ``(z, k, i, b')`` with :math:`i = k' - (1 - \delta) k`."""
-        z, k = state
-        a = np.atleast_2d(actions)
-        n = len(a)
-        i = a[:, 0] - (1.0 - self.p.depreciation) * k
-        return np.column_stack([np.full(n, z), np.full(n, k), i, a[:, 1]])
-
-    def split_features(self, X: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        X = np.atleast_2d(X)
-        z, k, i = X[:, 0], X[:, 1], X[:, 2]
-        kp = (1.0 - self.p.depreciation) * k + i
-        return z, k, np.column_stack([kp, X[:, 3]])
+        i_nodes = self.x_grid - (1.0 - self.p.depreciation) * x
+        n0, n1 = len(i_nodes), self.n_debt
+        i_rep = np.repeat(i_nodes, n1)
+        cap = np.repeat(np.asarray(self.collateral_cap(self.x_grid), dtype=float), n1)
+        b_rep = np.tile(np.linspace(0.0, 1.0, n1), n0) * cap
+        return np.column_stack([i_rep, b_rep])
 
     def flow(self, *, z: Any, x: Any, actions: np.ndarray) -> np.ndarray:
         a = np.atleast_2d(actions)
-        i = a[:, 0] - (1.0 - self.p.depreciation) * np.asarray(x, dtype=float)
-        return np.asarray(self.gp_observation(z, x, i, a[:, 1]), dtype=float)
+        return np.asarray(self.gp_observation(z, x, a[:, 0], a[:, 1]), dtype=float)
 
     def next_x(self, *, z: Any, x: Any, actions: np.ndarray) -> np.ndarray:
-        return np.maximum(np.atleast_2d(actions)[:, 0], 1e-8)
+        a = np.atleast_2d(actions)
+        return np.maximum((1.0 - self.p.depreciation) * np.asarray(x, dtype=float) + a[:, 0], 1e-8)

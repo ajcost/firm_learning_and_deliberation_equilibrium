@@ -110,8 +110,8 @@ class ScalarShockVFIEnvironment(Environment):
     @abstractmethod
     def initial_x(self) -> float: ...
 
-    def action_grid(self, dim: int = 0) -> np.ndarray | None:
-        """Return discrete grid for control ``dim``; returns``None`` if not defined."""
+    def action_grid(self, dim: int = 0, *, x: Any = None) -> np.ndarray | None:
+        """Return discrete grid for control ``dim`` (optionally shifted by ``x``), or ``None``."""
         return self._action_grids[dim] if dim < len(self._action_grids) else None
 
     def action_bounds(

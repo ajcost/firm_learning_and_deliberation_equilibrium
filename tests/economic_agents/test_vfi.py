@@ -66,7 +66,8 @@ class TestInvestment:
             InvestmentParameters(interest_rate=R), k_grid=np.linspace(0.01, 20.0, 30)
         )
         vfi = VFIAgent(env).fit()
-        assert vfi.pol[:, :, 1] == pytest.approx(env.optimal_b_next(vfi.pol[:, :, 0]), abs=1e-8)
+        k_next = (1.0 - env.p.depreciation) * env.k_grid[None, :] + vfi.pol[:, :, 0]
+        assert vfi.pol[:, :, 1] == pytest.approx(env.optimal_b_next(k_next), abs=1e-8)
 
     def test_irreversibility_slows_disinvestment(self):
         kg = np.linspace(0.01, 20.0, 30)
